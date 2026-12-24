@@ -41,6 +41,13 @@ class FieldUsage:
             'coverage': self.coverage,
         }
 
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> 'FieldUsage':
+        """Recompute coverage from the stored counts."""
+        fields = d.copy()
+        fields.pop('coverage', None)
+        return cls(**fields)
+
 
 @dataclass
 class SamplingWarning:
@@ -240,7 +247,7 @@ class EvidenceLedger:
         ledger = cls()
         ledger.doc_keys = d.get('doc_keys', [])
         ledger.field_usage = [
-            FieldUsage(**f) for f in d.get('field_usage', [])
+            FieldUsage.from_dict(f) for f in d.get('field_usage', [])
         ]
         ledger.row_counts = d.get('row_counts', {})
         ledger.sampling_warnings = [
