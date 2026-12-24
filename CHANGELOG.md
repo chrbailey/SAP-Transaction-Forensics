@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-24
+
+### Fixed
+
+- Restore the Claude Code quickstart using bundled synthetic SAP records. Send diagnostics to stderr so the MCP client receives clean protocol messages.
+- Return OCEL 2.0 JSON from order-to-cash exports when requested with `output_format: "jsonocel"`. The default JSON response retains its legacy structure.
+- Correct SAP number parsing and replay hash coverage for nested extraction results.
+- Restore viewer routes on Express 5 and use the mounted synthetic dataset in the standard MCP container.
+- Reopen saved evidence ledgers with field coverage intact and record the running engine version for new analyses.
+
+### Changed
+
+- Explain the two calculated timing gaps and 117 planted scenario labels in the [interactive demo](https://chrbailey.github.io/SAP-Transaction-Forensics/). Show the record IDs and dates behind the timing example.
+- Update the MCP SDK, validation schemas, TypeScript, SQLite and related dependencies. Use Node.js 24 LTS for the standard MCP and viewer images and Python 3.15 for the pattern engine.
+- Add an MCP stdio smoke test, OCEL regression coverage and viewer HTTP tests.
+
 ## [3.0.1] - 2026-06-11
 
 ### Fixed
