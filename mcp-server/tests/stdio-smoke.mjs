@@ -8,6 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 test('project MCP config serves bundled synthetic data over clean stdio', { timeout: 15000 }, async () => {
   const root = new URL('../../', import.meta.url);
   const config = JSON.parse(await readFile(new URL('.mcp.json', root), 'utf8'));
+  const manifest = JSON.parse(await readFile(new URL('mcp-server/package.json', root), 'utf8'));
   const transport = new StdioClientTransport({
     ...config.mcpServers['transaction-forensics'],
     cwd: fileURLToPath(root),
@@ -19,6 +20,7 @@ test('project MCP config serves bundled synthetic data over clean stdio', { time
 
   try {
     await client.connect(transport, { timeout: 5000 });
+    assert.equal(client.getServerVersion()?.version, manifest.version);
     const { tools } = await client.listTools();
     assert.ok(tools.some(tool => tool.name === 'get_sales_doc_header'));
 

@@ -56,5 +56,5 @@ CMD ["node", "dist/index.js"]
 
 # Labels
 LABEL maintainer="Transaction Forensics Team" \
-      version="1.0.1" \
+      version="3.0.2" \
       description="MCP server for transaction forensics"

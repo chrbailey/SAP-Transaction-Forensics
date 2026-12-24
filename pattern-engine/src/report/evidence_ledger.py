@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
+from .. import __version__
+
 
 @dataclass
 class FieldUsage:
@@ -38,6 +40,13 @@ class FieldUsage:
             'n_total': self.n_total,
             'coverage': self.coverage,
         }
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> 'FieldUsage':
+        """Recompute coverage from the stored counts."""
+        fields = d.copy()
+        fields.pop('coverage', None)
+        return cls(**fields)
 
 
 @dataclass
@@ -68,7 +77,7 @@ class ReproducibilityInfo:
     min_cluster_size: int
     delay_threshold_days: int
     analysis_timestamp: str
-    package_version: str = "0.1.0"
+    package_version: str = __version__
     parameters: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -238,7 +247,7 @@ class EvidenceLedger:
         ledger = cls()
         ledger.doc_keys = d.get('doc_keys', [])
         ledger.field_usage = [
-            FieldUsage(**f) for f in d.get('field_usage', [])
+            FieldUsage.from_dict(f) for f in d.get('field_usage', [])
         ]
         ledger.row_counts = d.get('row_counts', {})
         ledger.sampling_warnings = [
