@@ -17,6 +17,7 @@
  *   SYNTHETIC_DATA_PATH=/path/to/data node dist/index.js
  */
 
+import { createRequire } from 'node:module';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -88,10 +89,11 @@ async function createAdapter(config: ServerConfig): Promise<IDataAdapter> {
  * Create and configure the MCP server
  */
 function createMCPServer(): Server {
+  const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
   const server = new Server(
     {
       name: 'transaction-forensics',
-      version: '1.0.1',
+      version,
     },
     {
       capabilities: {
