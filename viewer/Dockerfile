@@ -40,5 +40,5 @@ CMD ["node", "src/server.js"]
 
 # Labels
 LABEL maintainer="Transaction Forensics Team" \
-      version="1.0.1" \
+      version="3.0.2" \
       description="Web viewer for transaction forensics pattern cards"

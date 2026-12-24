@@ -53,5 +53,5 @@ CMD ["python", "-m", "src.main", "run", "--input-dir", "/app/data", "--output-di
 
 # Labels
 LABEL maintainer="Transaction Forensics Team" \
-      version="0.1.1" \
+      version="3.0.2" \
       description="Pattern discovery engine for transaction forensics"
