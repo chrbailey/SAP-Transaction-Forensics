@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Return OCEL 2.0 JSON from order-to-cash exports when requested with `output_format: "jsonocel"`. The default JSON response retains its legacy structure.
 - Correct SAP number parsing and replay hash coverage for nested extraction results.
 - Restore viewer routes on Express 5 and use the mounted synthetic dataset in the standard MCP container.
+- Reopen saved evidence ledgers with field coverage intact and record the running engine version for new analyses.
 
 ### Changed
 
