@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
+from .. import __version__
+
 
 @dataclass
 class FieldUsage:
@@ -68,7 +70,7 @@ class ReproducibilityInfo:
     min_cluster_size: int
     delay_threshold_days: int
     analysis_timestamp: str
-    package_version: str = "0.1.0"
+    package_version: str = __version__
     parameters: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
