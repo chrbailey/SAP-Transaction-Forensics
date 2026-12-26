@@ -447,10 +447,11 @@ class OutcomeAnalyzer:
                 mean1=cluster_mean, std1=cluster_std, nobs1=cluster_n,
                 mean2=baseline_mean, std2=baseline_std, nobs2=baseline_n
             )
-            is_significant = p_value < self.alpha
+            # NaN when every value is the same: there is no spread to test
+            p_value = None if math.isnan(p_value) else float(p_value)
         except Exception:
             p_value = None
-            is_significant = False
+        is_significant = p_value is not None and p_value < self.alpha
 
         return EffectSize(
             metric=metric,
@@ -461,7 +462,7 @@ class OutcomeAnalyzer:
             effect_interpretation=interpretation,
             ci_lower=float(ci_lower),
             ci_upper=float(ci_upper),
-            p_value=float(p_value) if p_value is not None else None,
+            p_value=p_value,
             is_significant=is_significant,
             n_cluster=cluster_n,
             n_baseline=baseline_n

@@ -297,7 +297,7 @@ class PatternCardGenerator:
                 continue
 
             # Get correlation data
-            cluster_corr = cluster_correlations.get(str(cluster_id), {})
+            cluster_corr = cluster_correlations.get(cluster_id, {})
 
             # Generate the card
             card = self._generate_card(
