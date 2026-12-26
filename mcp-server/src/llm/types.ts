@@ -4,7 +4,7 @@
 
 export interface LLMConfig {
   provider: 'ollama' | 'openai' | 'anthropic';
-  model: string;
+  model?: string;
   apiKey?: string;
   baseUrl?: string;
   temperature?: number;
@@ -140,10 +140,7 @@ export interface LLMProvider {
   isAvailable(): Promise<boolean>;
 }
 
-// Default configuration
+// Default configuration. The other defaults differ per provider, so each provider has its own.
 export const DEFAULT_LLM_CONFIG: LLMConfig = {
   provider: 'ollama',
-  model: 'llama3',
-  temperature: 0.3,
-  maxTokens: 2000,
 };
