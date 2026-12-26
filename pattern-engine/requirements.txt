@@ -4,6 +4,9 @@
 numpy>=1.26.0
 pandas>=2.0.0
 
+# Command line
+click>=8.1.0
+
 # Statistical analysis
 scipy>=1.11.0
 
