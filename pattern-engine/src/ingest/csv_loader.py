@@ -21,7 +21,6 @@ Usage:
 import csv
 import hashlib
 import logging
-import random
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -296,70 +295,16 @@ class CSVLoader:
     expected by the pattern engine's DataLoader.
     """
 
-    # Text patterns for synthetic text generation
-    TEXT_PATTERNS = {
-        'high_value': [
-            "High-value order - requires manager approval.",
-            "Priority customer - expedited handling required.",
-            "Large order quantity - verify stock availability.",
-        ],
-        'rush': [
-            "Rush order - expedite processing.",
-            "Customer requested express delivery.",
-            "Urgent: Ship within 24 hours.",
-        ],
-        'international': [
-            "International shipment - verify export documentation.",
-            "Cross-border delivery - check customs requirements.",
-            "Foreign customer - handle currency conversion.",
-        ],
-        'standard': [
-            "Standard order processing.",
-            "Regular customer order.",
-            "Routine shipment.",
-        ],
-        'special_handling': [
-            "Special packaging required.",
-            "Fragile items - handle with care.",
-            "Temperature-controlled shipping required.",
-        ],
-        'credit_check': [
-            "Credit check pending.",
-            "Credit limit exceeded - approval required.",
-            "New customer - verify payment terms.",
-        ],
-        'backorder': [
-            "Partial shipment authorized.",
-            "Backorder created for remaining quantity.",
-            "Material shortage - notify customer of delay.",
-        ],
-    }
-
-    # Order type to description mapping
-    ORDER_TYPE_DESC = {
-        'OR': 'Standard Order',
-        'RE': 'Return Order',
-        'CR': 'Credit Memo',
-        'DR': 'Debit Memo',
-        'SO': 'Rush Order',
-        'QT': 'Quotation',
-        'IN': 'Inquiry',
-    }
-
-    def __init__(self, delimiter: str = ',', encoding: str = 'utf-8',
-                 random_seed: int = 42):
+    def __init__(self, delimiter: str = ',', encoding: str = 'utf-8'):
         """
         Initialize the CSV loader.
 
         Args:
             delimiter: CSV field delimiter (default: comma)
             encoding: File encoding (default: utf-8)
-            random_seed: Seed for reproducible text generation
         """
         self.delimiter = delimiter
         self.encoding = encoding
-        self.random_seed = random_seed
-        self._rng = random.Random(random_seed)
 
     def load_from_csv(
         self,
@@ -434,12 +379,12 @@ class CSVLoader:
                     logger.info(f"Loaded {len(text_records)} text records")
                 else:
                     result.validation['text'].warnings.append(
-                        f"Text file validation failed, will generate synthetic texts"
+                        "Text file validation failed, order texts were not loaded"
                     )
             else:
-                logger.warning(f"Text file not found: {text_path}, will generate synthetic texts")
+                logger.warning(f"Text file not found: {text_path}")
         else:
-            logger.info("No text file provided, will generate synthetic texts")
+            logger.info("No text file provided")
 
         result.stats['text_records'] = len(text_records)
 
@@ -473,6 +418,7 @@ class CSVLoader:
 
         result.documents = documents
         result.stats['documents'] = len(documents)
+        result.stats['orders_without_text'] = sum(not d['consolidated_text'] for d in documents)
         result.success = True
 
         logger.info(f"Created {len(documents)} unified documents")
@@ -736,10 +682,9 @@ class CSVLoader:
             # Get items for this order
             items = items_by_order.get(order_num, [])
 
-            # Get or generate texts
+            # An order without a text stays without one, so the report never describes
+            # words that are not in the export
             order_texts = texts_by_order.get(order_num, [])
-            if not order_texts:
-                order_texts = self._generate_synthetic_text(vbak, items)
 
             # Consolidate text
             consolidated_text = ' '.join(order_texts)
@@ -855,7 +800,8 @@ class CSVLoader:
         for record in text_records:
             # Text object key (TDNAME) typically contains the order number
             tdname = str(record.get('tdname', '')).strip()
-            text_content = str(record.get('tdline', '')).strip()
+            # A blank cell is None here, and must not become the word "None"
+            text_content = str(record.get('tdline') or '').strip()
 
             if tdname and text_content:
                 # Extract order number from TDNAME
@@ -867,68 +813,6 @@ class CSVLoader:
                 grouped[order_num].append(text_content)
 
         return grouped
-
-    def _generate_synthetic_text(
-        self,
-        vbak: Dict,
-        items: List[Dict]
-    ) -> List[str]:
-        """
-        Generate synthetic document text based on order characteristics.
-
-        This mirrors the logic from load_external_datasets.py generate_order_text()
-        but adapted for CSV imports.
-        """
-        texts = []
-
-        # Get order characteristics
-        sales_org = str(vbak.get('vkorg', '')).upper()
-        order_type = str(vbak.get('auart', 'OR')).upper()
-        net_value = float(vbak.get('netwr', 0) or 0)
-        customer = str(vbak.get('kunnr', ''))
-
-        # Generate deterministic but varied text based on order hash
-        order_hash = hash(str(vbak.get('vbeln', '')) + str(self.random_seed))
-
-        # Order type description
-        type_desc = self.ORDER_TYPE_DESC.get(order_type, 'Standard Order')
-        texts.append(f"{type_desc} processing.")
-
-        # Value-based patterns
-        if net_value > 100000:
-            texts.append(self._rng.choice(self.TEXT_PATTERNS['high_value']))
-            texts.append(self._rng.choice(self.TEXT_PATTERNS['credit_check']))
-        elif net_value > 50000:
-            texts.append("Standard order processing.")
-        elif net_value < 1000:
-            texts.append("Small order - consolidated shipping recommended.")
-
-        # Sales org / region patterns
-        if sales_org in ('EMEA', '1000', '0001'):
-            texts.append("European region order.")
-        elif sales_org in ('APJ', '2000', '0002'):
-            texts.append("Asia-Pacific region order.")
-            texts.append("Check customs documentation requirements.")
-        elif sales_org in ('AMER', '3000', '0003'):
-            texts.append("Americas region order.")
-
-        # Item-based patterns
-        n_items = len(items)
-        if n_items > 5:
-            texts.append(f"Multi-line order with {n_items} items.")
-            texts.append("Check availability across all product lines.")
-        elif n_items > 2:
-            texts.append("Standard multi-item order.")
-
-        # Random additional patterns based on hash
-        if order_hash % 10 < 2:
-            texts.append(self._rng.choice(self.TEXT_PATTERNS['rush']))
-        elif order_hash % 10 < 4:
-            texts.append(self._rng.choice(self.TEXT_PATTERNS['special_handling']))
-        elif order_hash % 10 < 5:
-            texts.append(self._rng.choice(self.TEXT_PATTERNS['backorder']))
-
-        return texts
 
     def _format_items(self, items: List[Dict]) -> List[Dict]:
         """Format items for the unified document structure."""
@@ -1023,17 +907,15 @@ def convert_csv_to_orders(
     vbap_csv: Path,
     text_csv: Optional[Path] = None,
     vbfa_csv: Optional[Path] = None,
-    random_seed: int = 42,
 ) -> List[Dict]:
     """
-    Convenience function to convert SAP CSV exports to synthetic order format.
+    Convenience function to convert SAP CSV exports to unified document records.
 
     Args:
         vbak_csv: Path to VBAK (sales order header) CSV
         vbap_csv: Path to VBAP (sales order item) CSV
         text_csv: Optional path to text CSV
         vbfa_csv: Optional path to document flow CSV
-        random_seed: Random seed for synthetic text generation
 
     Returns:
         List of unified document records
@@ -1041,7 +923,7 @@ def convert_csv_to_orders(
     Raises:
         ValueError: If required CSV files are invalid or missing
     """
-    loader = CSVLoader(random_seed=random_seed)
+    loader = CSVLoader()
     result = loader.load_from_csv(
         vbak_csv=vbak_csv,
         vbap_csv=vbap_csv,
@@ -1055,10 +937,7 @@ def convert_csv_to_orders(
     return result.documents
 
 
-def load_csv_directory(
-    csv_dir: Union[str, Path],
-    random_seed: int = 42,
-) -> List[Dict]:
+def load_csv_directory(csv_dir: Union[str, Path]) -> List[Dict]:
     """
     Load all CSV files from a directory.
 
@@ -1070,7 +949,6 @@ def load_csv_directory(
 
     Args:
         csv_dir: Directory containing CSV exports
-        random_seed: Random seed for synthetic text generation
 
     Returns:
         List of unified document records
@@ -1123,5 +1001,4 @@ def load_csv_directory(
         vbap_csv=vbap_csv,
         text_csv=text_csv,
         vbfa_csv=vbfa_csv,
-        random_seed=random_seed,
     )
