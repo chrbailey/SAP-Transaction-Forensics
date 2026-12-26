@@ -6,6 +6,19 @@
 
 [![SAP Transaction Forensics — live demo](demo/preview.svg)](https://chrbailey.github.io/SAP-Transaction-Forensics/)
 
+**Which project do you need?** This one reads *transactions* (orders, deliveries,
+invoices, journal entries, sales opportunities) to show what happened and why. To
+find out which *features* of a system people actually use, and what should replace
+the rest, use the sister project
+[SaaS Rebuild](https://github.com/chrbailey/saas-rebuild). They are separate: they
+share no code, and neither needs the other.
+
+**Jump to:** [What you can do today](#what-you-can-do-today) ·
+[What it connects to](#what-it-connects-to) ·
+[Known gaps](#known-gaps) ·
+[Everything in this repository](#everything-in-this-repository) ·
+[Tool reference](#mcp-tools-reference)
+
 ## The Core Insight
 
 > **Structured data tells you *what happened*. Unstructured text tells you *why*.**
@@ -38,6 +51,61 @@ This project has two layers:
 2. **Discovery layer** — a Worker/Critic/Ralph loop that proposes *new* patterns from your data, validates them against evidence, and grows a persistent pattern library. See [pattern-discovery/](pattern-discovery/).
 
 The detection layer finds things you know to look for. The discovery layer finds things you didn't.
+
+## What You Can Do Today
+
+| You have | Start here | You get |
+|---|---|---|
+| Two minutes | [Open the live demo](https://chrbailey.github.io/SAP-Transaction-Forensics/) | A dashboard on made-up data. Nothing to install |
+| Claude Code | [Drive it from Claude Code](#drive-it-from-claude-code-the-full-toolset) | 27 tools over 10,000 made-up SAP orders |
+| SAP sales tables and order texts exported to CSV (VBAK, VBAP, STXH/STXL) | [Option B](#option-b-analyze-sap-sales-exports) | A report on phrases in order notes that go with delays |
+| SAP finance tables exported to CSV (BKPF, BSEG) | [Option C](#option-c-check-sap-finance-exports) | Journal entry, segregation of duties and GL balance checks |
+| An interest in Salesforce against SAP | [Option D](#option-d-analyze-salesforce-data) | A report on made-up data: stage order, timing gaps against SAP orders, ten planted scenarios |
+| An Anthropic API key | [pattern-discovery/](pattern-discovery/) | New candidate patterns from the made-up Salesforce data, each tested by a critic |
+
+## What It Connects To
+
+There is no live connection to SAP, Salesforce or NetSuite in the server today. It
+reads the bundled synthetic data or files you export.
+
+| Source | Status | Detail |
+|---|---|---|
+| Synthetic SAP sales data | **Works** | Bundled. The server uses it unless told otherwise |
+| SAP sales exports (CSV) | **Works with order texts** | Pattern engine, `--csv-mode`. It invents notes for orders that have none ([Known Gaps](#known-gaps)) |
+| SAP finance exports (CSV) | **Works** | MCP server, `SAP_ADAPTER=csv`. Reads BKPF, BSEG, SKA1, SKAT, CSKS, COEP and T001 |
+| Salesforce | **Synthetic data only** | A generator and an analysis script. A REST client exists in source, but the server does not accept it |
+| BPI Challenge 2019, SALT | **Demo scripts only** | Public datasets that you download first. See [Real SAP Data](#real-sap-data) |
+| SAP ECC 6.0 over RFC | **Not connected yet** | The adapter is written, but the server stops at start-up with "not yet implemented" |
+| S/4HANA over OData | **Not built** | Placeholder only |
+| NetSuite | **Not built** | Three saved query definitions, with no client to run them |
+
+## Known Gaps
+
+Found by running version 3.0.2. Read these before you rely on a result.
+
+- **The sales CSV import invents order notes.** Any order without a text in your export
+  gets a made-up one, and the report then describes patterns in those notes without
+  saying so. Follow the steps in [Option B](#option-b-analyze-sap-sales-exports).
+- **Conformance checking raises false alarms on sales orders.** `check_conformance`
+  reports a missing delivery, goods issue and invoice on orders that have a delivery
+  and an invoice. Called without `doc_numbers`, it checks no orders at all.
+- **Approving a held request does not run it.** `ps_approve_hold` records the
+  approval, but the same request is held again when it is repeated.
+- **Nine evidence tools cannot be called yet.** They are built and tested, but not
+  registered in the server. See
+  [the list](#evidence-infrastructure-modules-not-yet-mcp-registered).
+- **The default contradiction engine reports 5 of its 12 categories:** amount,
+  quantity, date, sequence and entity. The other seven work only when their
+  comparators are called directly.
+- **The Salesforce report does not detect the ten planted scenarios.** It counts labels
+  that the data generator wrote. The stage order checks and SAP timing gaps are computed.
+- **The handoff packet's script does not verify anything.** `verify-extractions.sh`
+  prints the expected hashes. A reviewer has to compare them by hand.
+- **The MCP tools return document text as stored.** Only the pattern engine removes
+  personal data.
+
+More detail: [limitations](docs/limitations.md) and
+[threat model](docs/threat_model.md).
 
 ## ▶ See It Working — No Install
 
@@ -108,12 +176,12 @@ are actual. Full write-ups in **[docs/CASE_STUDIES.md](docs/CASE_STUDIES.md)**.
 | **Connected hardware — high-growth ERP + ITGC** (3M+ records) | Orders shipped, invoiced, cleared | Credit holds overridden to ship anyway, **28.6%** account return rate, 7 admin users (one terminated), broken approval chains | SOX-relevant control gaps documented with evidence |
 
 Each maps to a detector class in this repo (segregation-of-duties, policy override,
-temporal impossibility, reality-gap). The synthetic demo plants these same patterns
-so you can see them fire with no access to a real system.
+temporal impossibility, reality-gap). The synthetic demo shows the timing-gap check
+on made-up data. It does not recreate these engagements.
 
 ## What This Is Not
 
-- **Not a governance tool.** For pre-execution approval of AI agent actions, see [PromptSpeak](https://github.com/chrbailey/promptspeak-mcp-server).
+- **Not a general governance tool.** The server guards its own tools with a small [governance layer](#governance-promptspeak-integration). To approve the actions of AI agents in general, see [PromptSpeak](https://github.com/chrbailey/promptspeak-mcp-server).
 - **Not a self-healing system.** It finds problems. Humans decide what to do.
 - **Not a commercial product.** MIT licensed. Built by an independent consultant (Christopher Bailey, ERP Access Inc, 29 years in ERP — SAP, NetSuite, Oracle, Workday).
 
@@ -122,30 +190,32 @@ so you can see them fire with no access to a real system.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-20%20|%2022%20|%2024-green.svg)](https://nodejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-2048%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-2070%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
 
 ---
 
 ## What's New: Evidence Infrastructure
 
-Full evidence lifecycle from extraction through reviewer handoff, with cryptographic verification at every step.
+Source modules that follow a finding from extraction to reviewer handoff, with a SHA-256 hash of each extraction.
 
 | Feature | Description |
 |---------|-------------|
 | **Provenance Graph** | Field-level DAG tracing every finding to system/table/record/field/value/timestamp |
-| **Extraction Registry** | 19 named, versioned, deterministic extraction paths across SAP, Salesforce, and NetSuite |
+| **Extraction Registry** | 19 named, versioned extraction definitions: 13 for SAP, 3 for Salesforce, 3 for NetSuite |
 | **Contradiction Engine** | 12-category typed taxonomy with risk scoring and type-specific weights |
 | **Schema Validator** | 19-table IDES reference schema (438 fields) with pre-flight validation and customization detection |
 | **Reality-Gap Detector** | Three-way gap analysis: reference models vs documented business rules vs actual event logs |
 | **Finding Lifecycle** | 8-state machine with SQLite persistence, transition history, and deduplication |
-| **Reviewer Handoff** | Self-contained audit artifacts verifiable without model access |
-| **2,048 Passing Tests** | 1,611 MCP + 367 pattern engine + 44 synthetic data + 24 discovery + 2 viewer; 42 skipped |
+| **Reviewer Handoff** | Self-contained packet that a reviewer can read without access to a model |
+| **2,070 Passing Tests** | 1,630 MCP + 369 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
 
 The evidence infrastructure is implemented and tested as source modules. Its nine
 tool definitions are not yet registered in the live MCP tool list; see
 [QUICKSTART.md](QUICKSTART.md) for the currently callable tools.
 
 ### Sample Evidence Chain
+
+An illustration of the format, not a real finding:
 
 ```
 Finding: AMOUNT_DIVERGENCE on Sales Order 0000045123
@@ -154,7 +224,7 @@ Finding: AMOUNT_DIVERGENCE on Sales Order 0000045123
     Right: SFDC.Opportunity.006R00000123.Amount = 118,750.00  (extracted 2025-09-15T14:22:01Z)
     Delta: 5.3% ($6,250.00)
   Provenance:
-    Extraction Path: sap-o2c-order-headers v1.0
+    Extraction Path: sap.o2c.order-header v1.0
     Replay Hash: sha256:a7f3b2...
   State: CONFIRMED → REMEDIATION (transitioned 2025-09-16 by reviewer@corp.com)
 ```
@@ -171,24 +241,46 @@ docker-compose up --build
 # Open browser to http://localhost:8080
 ```
 
-### Option B: Analyze Your CSV Exports
+### Option B: Analyze SAP Sales Exports
+
+Put these CSV files in `input-data/`: `VBAK.csv` (order headers), `VBAP.csv` (items)
+and `texts.csv` (order texts). `VBFA.csv` (document flow) is optional. The
+[CSV import guide](docs/csv_import_guide.md) covers the export steps and the columns.
+
+> **Always supply the texts, and leave out orders that have none.** The importer writes
+> its own note for every order without one, and the report does not mark it. Remove
+> those orders from `VBAK.csv` first, or the patterns you see may not be yours.
+
 ```bash
-# Export from SE16: VBAK, VBAP, LIKP, LIPS, VBRK, VBRP, STXH/STXL
-# Place files in ./input-data/
-docker-compose run pattern-engine --input-dir /app/input-data --output-dir /app/output
+pip install numpy pandas scipy scikit-learn click   # one-time
+cd pattern-engine
+python3 -m src.main run --csv-mode --input-dir ../input-data --output-dir ../output
 ```
 
-### Option C: Live RFC Connection
-```bash
-# Copy and edit configuration
-cp .env.rfc.example .env.rfc
-# Edit .env.rfc with your SAP connection details
+The report is written to `output/pattern_cards.md`. Personal data is redacted unless
+you add `--mode raw_local`.
 
-# Run with RFC adapter
-docker-compose --profile rfc up mcp-server-rfc
+### Option C: Check SAP Finance Exports
+
+The five [FI/CO tools](#fico-forensic-tools) need finance data, which the bundled
+sales data does not contain. Export `BKPF` and `BSEG` as CSV, then change the `env`
+block in [`.mcp.json`](.mcp.json) and restart Claude Code:
+
+```json
+"env": {
+  "SAP_ADAPTER": "csv",
+  "CSV_FILE_PATHS": "/full/path/BKPF.csv,/full/path/BSEG.csv"
+}
 ```
 
-See [Installation Guide](docs/adapter_guide.md) for detailed setup instructions.
+Then ask Claude to run `analyze_journal_entries` or `analyze_sod`. In this mode the
+sales order tools return nothing.
+
+> **Live SAP connection:** not available yet. `docker-compose --profile rfc up` and
+> `SAP_ADAPTER=ecc_rfc` both stop with "not yet implemented". The RFC adapter is in
+> `mcp-server/src/adapters/ecc_rfc`, and `demos/sap_rfc_test.ts` tests its connection
+> (it needs the SAP NetWeaver RFC SDK). The [adapter guide](docs/adapter_guide.md)
+> describes the design.
 
 ### Option D: Analyze Salesforce Data
 ```bash
@@ -199,17 +291,16 @@ python3 src/generate_sfdc.py --count 200 --accounts 50 --output sfdc_output/ --s
 # 2. Run the forensic analysis
 cd ../pattern-engine
 python3 scripts/analyze_sfdc.py
-
-# Or bring your own SFDC export:
-# Place Opportunity, Account, StageHistory CSVs in ./data/sfdc/
-# python3 scripts/analyze_sfdc.py --data-dir ../data/sfdc
 ```
+
+The script reads only the generated files in `synthetic-data/sfdc_output/`. For a
+public CRM dataset instead, run `make demo-kaggle`.
 
 ---
 
 ## Evidence Infrastructure
 
-The evidence infrastructure provides a complete chain of custody from raw system data through forensic findings to reviewer-ready audit packets.
+These modules record where each value came from and carry it through to a reviewer packet. They are source modules with tests. [Known Gaps](#known-gaps) lists what is not wired up yet.
 
 ### Provenance Graph
 
@@ -221,41 +312,41 @@ Every finding traces back to specific fields in specific records in specific sys
 - **Field** - Individual field name
 - **Value** - Extracted value at time of extraction
 - **Timestamp** - When the extraction occurred
-- **Replay Hash** - SHA-256 hash for independent re-verification
+- **Replay Hash** - SHA-256 hash of the result, to compare against a second extraction
 
 Export formats: DAG JSON (full graph), flat (tabular), Markdown (human-readable).
 
 ### Extraction Registry
 
-19 named, versioned, deterministic extraction paths ensure reproducible data collection:
+19 named, versioned definitions describe what to read and from where. They are definitions only: nothing in the server runs them yet.
 
 | Domain | Path | Description |
 |--------|------|-------------|
-| **SAP O2C** | `sap-o2c-order-headers` | Sales order header fields (VBAK) |
-| | `sap-o2c-order-items` | Line item details (VBAP) |
-| | `sap-o2c-doc-flow` | Document flow chain (VBFA) |
-| | `sap-o2c-delivery-timing` | Requested vs actual delivery (LIKP/LIPS) |
-| | `sap-o2c-invoice-timing` | Invoice creation and posting (VBRK/VBRP) |
-| **SAP FI/CO** | `sap-fico-journal-entries` | Journal entry headers (BKPF) |
-| | `sap-fico-line-items` | Journal line items (BSEG) |
-| | `sap-fico-sod-conflicts` | Segregation of duties analysis |
-| | `sap-fico-gl-balances` | GL account balances |
-| **SAP P2P** | `sap-p2p-purchase-orders` | Purchase order data (EKKO/EKPO) |
-| | `sap-p2p-requisitions` | Purchase requisitions (EBAN) |
-| | `sap-p2p-goods-receipts` | Goods receipt documents (MKPF/MSEG) |
-| | `sap-p2p-invoice-verification` | Invoice verification (RBKP/RSEG) |
-| **Salesforce** | `sfdc-opportunities` | Opportunity pipeline data |
-| | `sfdc-stage-history` | Stage transition history |
-| | `sfdc-activities` | Tasks and events on records |
-| **NetSuite** | `netsuite-user-activity` | User activity audit trail |
-| | `netsuite-transaction-summary` | Transaction summaries |
-| | `netsuite-login-history` | Login and access history |
+| **SAP O2C** | `sap.o2c.order-header` | Sales order header fields (VBAK) |
+| | `sap.o2c.order-items` | Line item details (VBAP) |
+| | `sap.o2c.document-flow` | Document flow chain (VBFA) |
+| | `sap.o2c.delivery-timing` | Requested vs actual delivery (LIKP/LIPS) |
+| | `sap.o2c.invoice-timing` | Invoice creation and posting (VBRK/VBRP) |
+| **SAP FI/CO** | `sap.fi-co.journal-entries` | Journal entry headers (BKPF) |
+| | `sap.fi-co.line-items` | Journal line items (BSEG) |
+| | `sap.fi-co.sod-users` | Segregation of duties analysis |
+| | `sap.fi-co.gl-balances` | GL account balances |
+| **SAP P2P** | `sap.p2p.purchase-orders` | Purchase order data (EKKO/EKPO) |
+| | `sap.p2p.purchase-requisitions` | Purchase requisitions (EBAN) |
+| | `sap.p2p.goods-receipts` | Goods receipt documents (MKPF/MSEG) |
+| | `sap.p2p.invoice-verification` | Invoice verification (RBKP/RSEG) |
+| **Salesforce** | `sfdc.pipeline.opportunities` | Opportunity pipeline data |
+| | `sfdc.pipeline.stage-history` | Stage transition history |
+| | `sfdc.pipeline.activities` | Tasks and events on records |
+| **NetSuite** | `netsuite.user-audit.user-activity` | User activity audit trail |
+| | `netsuite.user-audit.transaction-summary` | Transaction summaries |
+| | `netsuite.user-audit.login-history` | Login and access history |
 
-Each path is versioned and produces deterministic output for the same input, enabling SHA-256 replay verification.
+The same input gives the same output, so two extractions can be compared by their SHA-256 hash.
 
 ### Contradiction Engine
 
-Cross-system contradiction detection with a 12-category typed taxonomy:
+A comparator for each of 12 kinds of contradiction. The default engine reports the first two, `ENTITY_MISMATCH`, `QUANTITY_DIVERGENCE` and `TEMPORAL_IMPOSSIBILITY`. The others need a direct call.
 
 | Category | What It Detects |
 |----------|----------------|
@@ -312,7 +403,7 @@ DETECTED → TRIAGED → INVESTIGATING → CONFIRMED → REMEDIATION → RESOLVE
 
 ### Reviewer Handoff Packets
 
-Self-contained audit artifacts that can be verified without model access:
+Self-contained packets that a reviewer can read without access to a model:
 
 - **Executive Summary** - Scope, systems analyzed, key metrics, risk distribution
 - **Rendered Findings** - Each finding with severity, evidence tables, and provenance chain
@@ -330,9 +421,9 @@ The Salesforce adapter maps Opportunity pipeline data through the same pattern e
 
 | SFDC Concept | SAP Equivalent | Mapping |
 |---|---|---|
-| Opportunity.Id | VBELN | Padded to 10 chars |
+| Opportunity.Id | VBELN | Padded or cut to 10 characters |
 | RecordType.Name | AUART | New Business→ZNEW, Renewal→ZREN, Upsell→ZUPS |
-| Account.Id | KUNNR | Padded to 10 chars |
+| Account.Id | KUNNR | Padded or cut to 10 characters |
 | Opportunity.Amount | NETWR | Direct |
 | Stage transitions | VBFA (doc flow) | Each stage change → flow entry |
 | Task/Event | STXH/STXL (texts) | Activity subject + description → doc text |
@@ -340,7 +431,7 @@ The Salesforce adapter maps Opportunity pipeline data through the same pattern e
 
 ### Cross-System Correlation
 
-When both SFDC and SAP data are loaded, the entity resolver matches records using:
+The live demo and `analyze_sfdc.py` match records by explicit ID only. The entity resolver in the server source can also match by:
 
 1. **Explicit ID** (confidence 0.99) — `Opportunity.SAP_Order_Number__c == VBAK.VBELN`
 2. **Proximity** (confidence 0.50-0.95) — Account name similarity + amount tolerance + date proximity
@@ -354,9 +445,9 @@ Anomalies detected across matched pairs:
 
 ### Planted Anomaly Patterns (Synthetic Data)
 
-The SFDC generator plants 10 detectable patterns at controlled rates:
+The SFDC generator plants 10 patterns at controlled rates and labels each one. The report counts those labels:
 
-| Pattern | Rate | What It Tests |
+| Pattern | Rate | What It Represents |
 |---|---|---|
 | Stage skip | 5% | Conformance: mandatory stages bypassed |
 | Quarter-end compression | 40% of won | Temporal: period-end deal clustering |
@@ -372,6 +463,8 @@ The SFDC generator plants 10 detectable patterns at controlled rates:
 ---
 
 ## What You Get
+
+An illustration of the report. The numbers are made up:
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -393,8 +486,8 @@ The SFDC generator plants 10 detectable patterns at controlled rates:
 - **Text Pattern Discovery** - Find hidden patterns in order notes, rejection reasons, and delivery instructions
 - **Document Flow Analysis** - Trace complete order-to-cash chains with timing at each step
 - **Outcome Correlation** - Identify text patterns that correlate with delays, partial shipments, or returns
-- **Evidence-Based Reporting** - Every pattern links to specific documents with field-level provenance
-- **Privacy-First Design** - PII redaction enabled by default, shareable output mode for external review
+- **Evidence-Based Reporting** - An evidence ledger lists the documents behind each pattern
+- **Privacy-First Design** - Pattern engine reports are redacted by default
 
 ---
 
@@ -402,7 +495,9 @@ The SFDC generator plants 10 detectable patterns at controlled rates:
 
 ### Natural Language Interface
 
-Ask questions about your SAP processes in plain English:
+Ask questions about your SAP processes in plain English. `ask_process` needs a
+language model: a local Ollama, or an API key for OpenAI or Anthropic. The answer
+below is an illustration:
 
 ```
 User: "Why are orders from sales org 1000 taking longer to ship?"
@@ -417,7 +512,7 @@ Confidence: HIGH | Evidence: 847 documents analyzed
 
 Supports multiple LLM providers:
 - **Ollama** (local, private) - Default for air-gapped environments
-- **OpenAI** (GPT-4) - For cloud deployments
+- **OpenAI** - For cloud deployments
 - **Anthropic** (Claude) - Alternative cloud option
 
 ### OCEL 2.0 Export
@@ -436,7 +531,9 @@ and supports `max_traces`.
 
 ### Conformance Checking
 
-Compare actual SAP processes against expected Order-to-Cash models:
+Compare actual SAP processes against expected Order-to-Cash models. This tool
+currently raises false alarms on sales orders (see [Known Gaps](#known-gaps)). The
+report below shows the format, not a real result:
 
 ```
 Conformance Report: 94.2% (4,712 / 5,000 cases)
@@ -470,7 +567,8 @@ graph LR
 
 ### Predictive Monitoring
 
-ML-based prediction for process outcomes:
+Scores each order with fixed, weighted rules. The model is not trained on your data,
+so read the percentages as a ranking, not a forecast. An illustration:
 
 ```
 Order 0000012345 - Risk Assessment:
@@ -485,7 +583,7 @@ Order 0000012345 - Risk Assessment:
 - **Credit Hold** - Likelihood based on credit check status, complexity
 - **Completion Time** - Estimated hours remaining based on progress/pace
 
-**29 Extracted Features:**
+**25 Extracted Features:**
 - Temporal: case age, time since last event, avg time between events
 - Activity: milestones reached, rework detection, loop count, backtracks
 - Resource: unique resources, handoff count
@@ -499,9 +597,9 @@ Order 0000012345 - Risk Assessment:
 |--------------|-------------------|---------------------|
 | **Timeline** | 18-36 months | Hours to first insights |
 | **Cost** | $10M-$100M+ | Free (MIT license) |
-| **Risk** | Business disruption | Zero - read-only access |
-| **Data Location** | Cloud/hosted | On-premise only |
-| **Prerequisites** | Greenfield/brownfield project | Works with existing ECC 6.0 |
+| **Risk** | Business disruption | Low - it reads exported files and writes nothing to SAP |
+| **Data Location** | Cloud/hosted | Your own machine (see [data protection](#what-about-gdprdata-protection)) |
+| **Prerequisites** | Greenfield/brownfield project | Table exports from your existing ECC 6.0 |
 | **Process Visibility** | After migration | Before any changes |
 | **Use Case** | Full transformation | Process discovery & optimization |
 
@@ -518,16 +616,20 @@ Order 0000012345 - Risk Assessment:
 ### Quick Install
 ```bash
 git clone https://github.com/chrbailey/SAP-Transaction-Forensics.git
-cd transaction-forensics
-docker-compose up --build
+cd SAP-Transaction-Forensics
+docker-compose up --build               # with Docker: viewer at http://localhost:8080
+make demo                               # or without Docker: Python and Node.js
 ```
+
+`install.sh` (macOS, Linux) and `install.ps1` (Windows) walk through the same setup.
+Pick their `demo` mode. Their `rfc` mode leads to the connection that is not available yet.
 
 ### Detailed Setup
 See [docs/adapter_guide.md](docs/adapter_guide.md) for:
-- RFC adapter configuration for ECC 6.0
-- OData adapter configuration for S/4HANA
-- CSV import from SE16 exports
-- Air-gapped installation options
+- How the adapters are designed, and how to write one
+- The SAP authorizations and BAPIs a live connection would use
+
+For table exports, see the [CSV import guide](docs/csv_import_guide.md).
 
 ### LLM Configuration (v2.0)
 
@@ -542,12 +644,12 @@ LLM_MODEL=llama3
 # Option 2: OpenAI
 LLM_PROVIDER=openai
 LLM_API_KEY=<YOUR_OPENAI_KEY>
-LLM_MODEL=gpt-4
+LLM_MODEL=<an OpenAI model>
 
 # Option 3: Anthropic
 LLM_PROVIDER=anthropic
 LLM_API_KEY=<YOUR_ANTHROPIC_KEY>
-LLM_MODEL=claude-3-sonnet-20240229
+LLM_MODEL=<a current Claude model ID>   # always set this: the built-in default is retired
 ```
 
 For air-gapped environments, use Ollama with locally downloaded models.
@@ -556,7 +658,7 @@ For air-gapped environments, use Ollama with locally downloaded models.
 
 ## Demos
 
-Interactive demos for all v2.0 process mining tools. No SAP connection required - all demos use synthetic data.
+Scripts for each process mining tool. None needs SAP. Some need a language model or a dataset you download, as the table shows. Build the server first (`cd mcp-server && npm ci && npm run build`).
 
 ```bash
 cd mcp-server
@@ -574,21 +676,25 @@ npx tsx ../demos/check_conformance_demo.ts
 # Visual Process Maps - generate Mermaid flowcharts
 npx tsx ../demos/visualize_process_demo.ts
 
-# Predictive Monitoring - ML-based risk predictions
+# Predictive Monitoring - rule-based risk scores
 npx tsx ../demos/predict_outcome_demo.ts
 ```
 
-| Demo | Description |
-|------|-------------|
-| `ask_process_demo.ts` | Natural language queries with LLM integration |
-| `export_ocel_demo.ts` | OCEL 2.0 export with object/event breakdown |
-| `check_conformance_demo.ts` | Deviation detection and severity scoring |
-| `visualize_process_demo.ts` | Mermaid diagrams with bottleneck highlighting |
-| `predict_outcome_demo.ts` | Risk predictions and alerts |
-| `salt_adapter_demo.ts` | Real SAP O2C data from SALT dataset |
-| `visualize_process_bpi_demo.ts` | Process maps with real P2P data (BPI 2019) |
-| `predict_outcome_bpi_demo.ts` | Risk predictions with real P2P data (BPI 2019) |
-| `ask_process_bpi_demo.ts` | Natural language queries on P2P data |
+| Demo | Description | Needs |
+|------|-------------|-------|
+| `visualize_process_demo.ts` | Mermaid diagrams with bottleneck highlighting | Nothing |
+| `predict_outcome_demo.ts` | Risk scores and alerts | Nothing |
+| `check_conformance_demo.ts` | Deviation report format | Nothing, but it checks 0 orders today ([Known Gaps](#known-gaps)) |
+| `ask_process_demo.ts` | Natural language questions | A language model |
+| `export_ocel_demo.ts` | OCEL 2.0 export with object/event breakdown | BPI 2019 |
+| `bpi_adapter_demo.ts` | Loads and summarizes the BPI data | BPI 2019 |
+| `visualize_process_bpi_demo.ts` | Process maps with real P2P data | BPI 2019 |
+| `predict_outcome_bpi_demo.ts` | Risk scores with real P2P data | BPI 2019 |
+| `check_conformance_bpi_demo.ts` | Conformance on real P2P data | BPI 2019 |
+| `ask_process_bpi_demo.ts` | Natural language questions on P2P data | BPI 2019 and a language model |
+| `salt_adapter_demo.ts` | Real SAP O2C data from SALT | SALT |
+| `sap_rfc_test.ts` | Tests an RFC connection | An SAP system and the NetWeaver RFC SDK |
+| `forensic-intake.html` | Intake form for a new review. Open it in a browser | Nothing |
 
 ---
 
@@ -599,13 +705,16 @@ npx tsx ../demos/predict_outcome_demo.ts
 Use real SAP Purchase-to-Pay data from the [BPI Challenge 2019](https://data.4tu.nl/articles/dataset/BPI_Challenge_2019/12715853) for testing with authentic business patterns.
 
 ```bash
-# Download and convert BPI 2019 data
+# 1. Download BPI_Challenge_2019.xes from the link above into data/bpi/
+
+# 2. Convert it (writes data/bpi/bpi_2019.json)
+pip install pm4py
 python scripts/convert-bpi-xes.py
 
-# Run demos with real P2P data
-npx tsx demos/visualize_process_bpi_demo.ts 50
-npx tsx demos/predict_outcome_bpi_demo.ts 30
-npx tsx demos/ask_process_bpi_demo.ts
+# 3. Run demos with real P2P data
+cd mcp-server
+npx tsx ../demos/visualize_process_bpi_demo.ts 50
+npx tsx ../demos/predict_outcome_bpi_demo.ts 30
 ```
 
 **Dataset Statistics:**
@@ -613,7 +722,7 @@ npx tsx demos/ask_process_bpi_demo.ts
 |--------|-------|
 | Total cases | 251,734 |
 | Total events | 1.5M+ |
-| Unique activities | 39 |
+| Unique activities | 42 |
 | Process type | Purchase-to-Pay (P2P) |
 | Source | Multinational coatings company |
 
@@ -699,9 +808,9 @@ We've validated the MCP tools against real SAP datasets. View the detailed analy
 
 **Process Diagrams**: [Mermaid flowcharts for O2C and P2P](docs/analysis/process-diagrams.md)
 
-**Validation baseline**: 2,048 tests pass and 42 are skipped — 1,611 MCP
-server, 367 pattern engine, 44 synthetic data, 24 pattern discovery, and 2
-viewer tests. CI also builds the server, runs the demos, and scans JavaScript,
+**Validation baseline**: 2,070 tests pass and 42 are skipped — 1,630 MCP
+server, 369 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
+viewer tests. Run them with `make test`. CI also builds the server, runs the demos, and scans JavaScript,
 TypeScript, Python, and Actions with CodeQL.
 
 ---
@@ -712,20 +821,23 @@ TypeScript, Python, and Actions with CodeQL.
 
 | Concern | How We Address It |
 |---------|-------------------|
-| **Data Access** | Read-only BAPIs only - no write operations, no arbitrary SQL |
+| **Data Access** | Read-only: no write operations, no arbitrary SQL. The unconnected RFC adapter uses read-only BAPIs |
 | **Data Location** | Local by default; cloud LLM and SaaS adapters are opt-in |
 | **Network** | No telemetry or phone-home; configured cloud providers require outbound access |
-| **PII Protection** | Automatic redaction of emails, phones, names, addresses |
-| **Audit Trail** | Every query logged with parameters, timestamps, row counts |
-| **Row Limits** | Default 200 rows per query, max 1000 - prevents bulk extraction |
-| **Provenance** | SHA-256 replay hashing on every extraction for independent verification |
-| **Handoff Integrity** | Reviewer packets are self-contained and verifiable without model access |
+| **PII Protection** | The pattern engine redacts emails, phones, names and addresses by default. The MCP tools return text as stored |
+| **Audit Trail** | Each tool call is logged with a timestamp |
+| **Row Limits** | At most 200 rows per search |
+| **Provenance** | SHA-256 hash of each extraction (source module, not yet in the server) |
+| **Handoff Integrity** | Reviewer packets are self-contained. Hashes are compared by hand |
 
 **See [SECURITY.md](SECURITY.md) for complete security documentation.**
 
 ---
 
 ## For SAP Basis Administrators
+
+This section describes the RFC adapter, so you can review it before it is connected.
+Nothing here is needed for CSV exports beyond display access to the tables.
 
 ### Required Authorizations
 
@@ -761,65 +873,85 @@ Authorization Object: V_VBAK_AAT
 | `BAPI_CUSTOMER_GETDETAIL2` | Customer master (stub) | KNA1 |
 | `BAPI_MATERIAL_GET_DETAIL` | Material master (stub) | MARA |
 
-No direct table access. No RFC_READ_TABLE unless explicitly enabled.
+The adapter also contains a helper for `RFC_READ_TABLE`, but nothing calls it.
 
 ---
 
 ## Architecture
 
-```
-+------------------------------------------------------------------+
-|                        Your Network                               |
-|  +------------------------------------------------------------+  |
-|  |                                                            |  |
-|  |   +----------------+     +-------------------+             |  |
-|  |   | SAP ECC 6.0    |     | Transaction       |             |  |
-|  |   |                |     | Forensics Server  |             |  |
-|  |   |  +----------+  |     |                   |             |  |
-|  |   |  | SD/MM    |  | RFC |  +-------------+  |             |  |
-|  |   |  | Tables   |<--------->| MCP Server  |  |             |  |
-|  |   |  +----------+  | (R/O)|  +-------------+  |             |  |
-|  |   |                |     |         |         |             |  |
-|  |   +----------------+     |         v         |             |  |
-|  |                          |  +-------------+  |             |  |
-|  |   +----------------+     |  | Evidence    |  |             |  |
-|  |   | Salesforce     |     |  | Engine      |  |             |  |
-|  |   |                | API |  | +---------+ |  |             |  |
-|  |   | Opportunities  |<------>| |Provenance| |  |             |  |
-|  |   | Activities     |     |  | |Registry | |  |             |  |
-|  |   +----------------+     |  | |Findings | |  |             |  |
-|  |                          |  | +---------+ |  |             |  |
-|  |   +----------------+     |  +-------------+  |             |  |
-|  |   | NetSuite       |     |         |         |             |  |
-|  |   |                | API |         v         |             |  |
-|  |   | Users/Txns     |<--->|  +-------------+  |             |  |
-|  |   +----------------+     |  | Pattern     |  |             |  |
-|  |                          |  | Engine      |  |             |  |
-|  |                          |  +-------------+  |             |  |
-|  |                          |         |         |             |  |
-|  |   +----------------+     |  +-------------+  |             |  |
-|  |   | Browser        |<------>| Web Viewer  |  |             |  |
-|  |   | (localhost)    |     |  +-------------+  |             |  |
-|  |   +----------------+     +-------------------+             |  |
-|  |                                                            |  |
-|  +------------------------------------------------------------+  |
-|                                                                   |
-|             EXTERNAL CONNECTIONS ONLY WHEN CONFIGURED             |
-+------------------------------------------------------------------+
+```mermaid
+flowchart LR
+    subgraph inputs[Inputs]
+        syn[Synthetic SAP data]
+        fin[SAP finance CSV<br/>BKPF, BSEG]
+        sales[SAP sales CSV<br/>VBAK, VBAP, texts]
+        crm[Synthetic Salesforce data]
+    end
+    subgraph server[MCP server, TypeScript]
+        gov[Governance checks] --> tools[18 data and analysis tools]
+    end
+    subgraph python[Python]
+        engine[Pattern engine]
+        script[Salesforce analysis script]
+        disc[Pattern discovery]
+    end
+    claude[Claude Code] --> gov
+    syn --> tools
+    fin --> tools
+    syn --> engine
+    sales --> engine
+    crm --> script
+    syn -. SAP orders .-> script
+    crm --> disc
+    engine --> cards[Pattern cards] --> viewer[Web viewer]
+    script --> dash[Demo dashboard]
+    rfc[SAP over RFC, S/4HANA, NetSuite] -. not connected .-> tools
+    ev[Evidence modules] -. not registered .-> tools
 ```
 
-**Data Flow:**
-1. MCP Server connects to SAP via RFC, Salesforce via API, NetSuite via API (all read-only)
-2. Extraction Registry executes named, versioned extraction paths
-3. Provenance Graph records field-level evidence for every extraction
-4. Contradiction Engine and Reality-Gap Detector analyze cross-system data
-5. Finding Lifecycle Manager tracks findings from detection through resolution
-6. Handoff Generator produces self-contained reviewer packets
-7. Web Viewer displays findings on localhost
+**How the parts work:**
+1. The **MCP server** answers Claude Code. Each request passes the governance checks first.
+2. The **pattern engine** groups order texts and tests each group against delays and outcomes. It writes pattern cards and an evidence ledger.
+3. The **web viewer** shows the pattern cards on localhost.
+4. The **Salesforce script** checks the order of sales stages, compares closed deals with SAP orders and feeds the demo dashboard.
+5. **Pattern discovery** asks a model for new patterns and stores what its critic confirms or rejects.
+6. The **evidence modules** (provenance, contradictions, findings, handoff) are tested on their own and wait to be registered.
 
-With local adapters and a local LLM, data remains on your network. Salesforce,
-NetSuite, OpenAI, and Anthropic integrations require outbound connections when
-explicitly configured.
+See [docs/architecture.md](docs/architecture.md) for the original design.
+
+---
+
+## Everything in This Repository
+
+| Folder or file | What it is | Status |
+|---|---|---|
+| [`mcp-server/`](mcp-server/) | The MCP server: 18 data and analysis tools, 9 governance tools, the adapters and the evidence modules | Works on synthetic data and finance CSV |
+| [`pattern-engine/`](pattern-engine/) | Python engine that finds patterns in order texts, plus the Salesforce and Kaggle analysis scripts | Works on synthetic data and sales CSV |
+| [`pattern-discovery/`](pattern-discovery/) | Worker, critic and router that propose new patterns and store them in SQLite | Needs an Anthropic API key |
+| [`synthetic-data/`](synthetic-data/) | Generators for the made-up SAP and Salesforce data, and the bundled sample | Works |
+| [`viewer/`](viewer/) | Local web page for the pattern cards | Works |
+| [`demo/`](demo/) | The live dashboard, its baked findings and the [portfolio dashboard](demo/portfolio/index.html) | Published from `main` |
+| [`demos/`](demos/) | Thirteen example files, one per tool or dataset | See [Demos](#demos) |
+| [`herb-nlp/`](herb-nlp/) | Text analysis behind the portfolio's NLP tab | Run separately. Not in CI |
+| [`data/kaggle-crm/`](data/kaggle-crm/) | Public CRM data for `make demo-kaggle` | Bundled |
+| [`scripts/`](scripts/) | Rebuild the demo, convert the BPI file, download SALT, and the [demo walkthrough](scripts/demo-walkthrough.md) | Support files |
+| `Makefile`, `cli.sh` | Shortcuts. Run `make help` or `./cli.sh help` | Works |
+| `install.sh`, `install.ps1` | Guided setup for macOS, Linux and Windows | Use `demo` mode |
+| `docker-compose.yml` | Data generator, server, pattern engine and viewer together | The `rfc` profile cannot start yet |
+
+**Documents**
+
+| Read this | For |
+|---|---|
+| [QUICKSTART.md](QUICKSTART.md) | First run with Claude Code |
+| [CSV import guide](docs/csv_import_guide.md) | Exporting SAP tables and loading them |
+| [Limitations](docs/limitations.md) | What the statistics can and cannot tell you |
+| [SECURITY.md](SECURITY.md), [threat model](docs/threat_model.md) | Security design and how to report a problem |
+| [SAP authorizations](docs/SAP_AUTHORIZATION.md), [adapter guide](docs/adapter_guide.md) | Reviewing the RFC design or writing an adapter |
+| [Join maps](docs/join_maps.md) | How SAP sales documents link to each other |
+| [Case studies](docs/CASE_STUDIES.md), [dataset results](docs/analysis/) | The consulting work, and the BPI and IDES analyses |
+| [Readiness review](docs/GOVERNMENT-READINESS-REVIEW.md) | A July 2026 technical review. Some of its findings are now fixed |
+| [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) | What changed, and how to help |
 
 ---
 
@@ -827,48 +959,40 @@ explicitly configured.
 
 ### Is this tool officially supported by SAP?
 
-No. This is an independent open-source project. It uses standard SAP BAPIs that are publicly documented.
+No. This is an independent open-source project.
 
 ### Will this impact SAP system performance?
 
-Minimal impact. All queries are:
-- Read-only (no locks)
-- Row-limited (200 default, 1000 max)
-- Rate-limited (configurable)
-- Use standard BAPIs (not direct table access)
-
-We recommend running initial analysis during off-peak hours.
+No. The tool does not connect to SAP. It reads table exports, so the only load is the
+export itself. Run large exports outside peak hours.
 
 ### What SAP modules are supported?
 
-SD (Sales & Distribution), MM (Materials Management), and FI/CO (Financial Accounting / Controlling) document flows. Cross-system analysis with Salesforce CRM and NetSuite is also supported.
+SD (Sales & Distribution) and FI/CO (Financial Accounting / Controlling), from table exports. Purchase-to-pay analysis is available in the BPI 2019 demos. See [What It Connects To](#what-it-connects-to).
 
 ### Does this work with SAP on any database?
 
-Yes. The tool uses BAPIs which are database-agnostic. Works with HANA, Oracle, DB2, SQL Server, MaxDB.
+Yes. It reads files exported through SAP, so the database underneath does not matter.
 
 ### Can I run this in an air-gapped environment?
 
-Yes. The Docker images can be built offline and transferred. No external dependencies at runtime.
+Yes. Install the packages or build the Docker images on a connected machine, then transfer them. The pattern engine, viewer and dashboard need no network. Claude Code, pattern discovery and cloud language models do.
 
 ### How do I validate the findings?
 
-Every finding includes:
-- Field-level provenance tracing to system/table/record/field/value/timestamp
-- SHA-256 replay hashes for independent re-verification
-- Sample document numbers for verification in SAP (VA03, VL03N, VF03)
-- Statistical confidence intervals
-- Explicit caveats about correlation vs. causation
+Take the document numbers from `evidence_ledger.json` and open them in SAP (VA03, VL03N,
+VF03). Each pattern card also states how many documents it rests on, a confidence level
+and its caveats.
 
-For formal review, the handoff module can produce a self-contained audit
-artifact with a 25-item reviewer checklist. The `generate_handoff_packet` MCP
+For formal review, the handoff module can produce a self-contained packet with a
+25-item reviewer checklist. The `generate_handoff_packet` MCP
 definition exists in source but is not yet registered in the live server.
 
 ### What about GDPR/data protection?
 
-- PII redaction is enabled by default
-- No data leaves your network
-- Shareable mode applies additional redaction
+- The pattern engine redacts personal data by default (`--mode shareable`)
+- The MCP tools do not redact. What they return goes to the model that asked, so using Claude Code or a cloud language model sends it outside your network
+- The pattern engine, viewer and demo dashboard send nothing out, and there is no telemetry. The portfolio dashboard loads its fonts from Google
 - See [SECURITY.md](SECURITY.md) for compliance considerations
 
 ### Can I contribute or request features?
@@ -921,10 +1045,13 @@ Operations are automatically held for human approval when:
 | Trigger | Threshold | Example |
 |---------|-----------|---------|
 | Broad date range | >90 days | `date_from: 2024-01-01, date_to: 2024-12-31` |
-| High row limit | >500 rows | `limit: 1000` |
+| High row limit | >500 rows | `limit: 1000` (searches also refuse any limit above 200) |
 | Sensitive patterns | SSN, credit card, password | `pattern: "social security"` |
 
 ### Governance Workflow
+
+The design is below. Today the flow stops at "Approved": the approval is recorded, but
+the request is not run, and repeating it creates a new hold.
 
 ```
 Agent Request
@@ -987,7 +1114,8 @@ const approved = await mcp.callTool('ps_approve_hold', {
   hold_id: 'hold_abc123',
   approved_by: 'supervisor@example.com'
 });
-// Returns: { allowed: true, auditId: 'audit_xyz789' }
+// Returns: { success: true, allowed: true, auditId: 'audit_xyz789' }
+// The search itself is not run (see Known Gaps)
 ```
 
 ### Example: Emergency Agent Halt
@@ -1026,7 +1154,7 @@ await mcp.callTool('ps_resume_agent', { agent_id: 'agent-123' });
 | `get_sales_doc_items` | Order line items | materials, quantities, values |
 | `get_delivery_timing` | Requested vs actual delivery | timestamps, variance analysis |
 | `get_invoice_timing` | Invoice creation/posting | invoice dates, accounting refs |
-| `get_master_stub` | Safe master data attributes | hashed IDs, categories (no PII) |
+| `get_master_stub` | Safe master data attributes | ID, industry, region, category (no names or addresses); hashed ID on request |
 
 ### Process Mining Tools (v2.0)
 
@@ -1034,11 +1162,13 @@ await mcp.callTool('ps_resume_agent', { agent_id: 'agent-123' });
 |------|---------|---------|
 | `ask_process` | Natural language queries | answer, confidence, evidence, recommendations |
 | `export_ocel` | Export object-centric logs | OCEL 2.0 JSON with `output_format: "jsonocel"` |
-| `check_conformance` | Compare against O2C model | conformance_rate, deviations, severity_summary |
+| `check_conformance` | Compare against O2C model ([false alarms today](#known-gaps)) | conformance_rate, deviations, severity_summary |
 | `visualize_process` | Generate process diagrams | Mermaid/DOT/SVG with bottleneck highlighting |
-| `predict_outcome` | ML-based outcome prediction | predictions, alerts, risk_levels, factors |
+| `predict_outcome` | Rule-based outcome scoring | predictions, alerts, risk_levels, factors |
 
 ### FI/CO Forensic Tools
+
+These need finance exports. See [Option C](#option-c-check-sap-finance-exports).
 
 | Tool | Purpose | Returns |
 |------|---------|---------|
@@ -1072,7 +1202,7 @@ Claude Code until registration and adapter routing are completed.
 |------|---------|---------|
 | `ps_precheck` | Check if operation would be allowed | wouldAllow, wouldHold, reason |
 | `ps_list_holds` | List pending holds | Array of hold requests |
-| `ps_approve_hold` | Approve a held operation | Execution result with auditId |
+| `ps_approve_hold` | Approve a held operation | Approval record with auditId |
 | `ps_reject_hold` | Reject a held operation | Success boolean |
 | `ps_agent_status` | Get agent circuit breaker state | isAllowed, state, haltReason |
 | `ps_halt_agent` | Halt an agent immediately | halted, agent_id |
