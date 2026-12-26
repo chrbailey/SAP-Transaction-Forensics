@@ -11,7 +11,7 @@ Zero risk (read-only), zero cost (MIT license), zero migration required.
 - **OCEL 2.0 export** for PM4Py/Celonis
 - **Conformance checking** against O2C/P2P reference models
 - **Visual process maps** with bottleneck highlighting
-- **ML-based predictive monitoring**
+- **Rule-based outcome scoring** (weighted rules, not a trained model)
 - **FI/CO forensic analysis** — Journal entries, segregation of duties, GL balances
 
 ## Quick Commands
@@ -22,12 +22,11 @@ docker-compose up --build
 # One-command deterministic demo
 make demo
 
-# Analyze CSV exports
-docker-compose run pattern-engine --input-dir /app/input-data --output-dir /app/output
+# Analyze SAP sales exports (VBAK.csv, VBAP.csv and texts.csv in ./input-data).
+# Orders without a text get an invented one: remove them from VBAK.csv first.
+cd pattern-engine && python3 -m src.main run --csv-mode --input-dir ../input-data --output-dir ../output
 
-# Live RFC connection
-cp .env.rfc.example .env.rfc
-docker-compose --profile rfc up mcp-server-rfc
+# Live RFC connection: not available. The server stops with "not yet implemented" for ecc_rfc.
 
 # SFDC analysis
 cd synthetic-data && python3 src/generate_sfdc.py --count 200 --accounts 50 --output sfdc_output/ --seed 42
@@ -86,7 +85,7 @@ transaction-forensics/
 |---|---|---|
 | CSV Import | One-time analysis | Place files in `./input-data/` |
 | SQLite | Demo/testing | Included IDES dump |
-| RFC | Live SAP connection | `.env.rfc` with SAP credentials |
+| RFC | Live SAP connection. Not available: the server rejects `ecc_rfc` | `.env.rfc` with SAP credentials |
 | SFDC | Salesforce data | SFDC adapter with synthetic or real data |
 | SALT | Real SAP data | HuggingFace SALT dataset |
 | BPI 2019 | Real P2P data | BPI Challenge 2019 dataset |
@@ -112,7 +111,7 @@ transaction-forensics/
 | `export_ocel` | Export to OCEL 2.0 format |
 | `check_conformance` | Compare against O2C model |
 | `visualize_process` | Generate process diagrams |
-| `predict_outcome` | ML-based outcome prediction |
+| `predict_outcome` | Rule-based outcome scoring |
 
 ### FI/CO Forensic Tools
 | Tool | Purpose |
