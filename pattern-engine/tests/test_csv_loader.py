@@ -494,3 +494,46 @@ class TestRunWithoutTexts:
         assert result.exit_code == 1
         assert 'None of the 2 orders has a text' in result.output
         assert not (tmp_path / 'out' / 'pattern_cards.json').exists()
+
+
+class TestReportShowsDelays:
+    """A phrase that goes with late deliveries must be reported with the delay."""
+
+    def test_late_orders_are_reported_with_their_delay(self, tmp_path):
+        rows = {
+            'VBAK.csv': [['VBELN', 'AUART', 'ERDAT', 'VDATU', 'NETWR', 'KUNNR', 'VKORG']],
+            'VBAP.csv': [['VBELN', 'POSNR', 'MATNR']],
+            'VBFA.csv': [['VBELV', 'POSNV', 'VBTYP_V', 'VBELN', 'POSNN', 'VBTYP_N', 'ERDAT']],
+            'texts.csv': [['TDNAME', 'TDLINE']],
+        }
+        for n in range(1, 61):
+            order, delivery, late = f'{n:010d}', f'80{n:08d}', n % 2 == 0
+            rows['VBAK.csv'].append([order, 'OR', '2024-01-02', '2024-01-09', '100', 'C001', '1000'])
+            rows['VBAP.csv'].append([order, '10', 'MAT1'])
+            day = (26 if late else 6) + n % 3
+            rows['VBFA.csv'].append([order, '10', 'C', delivery, '10', 'J', f'2024-01-{day:02d}'])
+            rows['VBFA.csv'].append([delivery, '10', 'J', f'90{n:08d}', '10', 'M', f'2024-01-{day + 1:02d}'])
+            rows['texts.csv'].append(
+                [order, 'hold until site ready' if late else 'standard shipping please']
+            )
+        for name, lines in rows.items():
+            with open(tmp_path / name, 'w', newline='') as f:
+                csv.writer(f).writerows(lines)
+
+        result = CliRunner().invoke(
+            cli, ['run', '--csv-mode', '--input-dir', str(tmp_path), '--output-dir', str(tmp_path / 'out')]
+        )
+
+        assert result.exit_code == 0, result.output
+        # Every order here has the same gap between delivery and invoice, so there is nothing to
+        # test. That must not write NaN, which is not valid JSON and stops the viewer.
+        def refuse(value):
+            raise AssertionError(f'{value} is not valid JSON')
+
+        report = (tmp_path / 'out' / 'pattern_cards.json').read_text()
+        cards = json.loads(report, parse_constant=refuse)['cards']
+        late_card = next(c for c in cards if 'site ready' in c['top_phrases'])
+        effect = next(e for e in late_card['effects'] if e['metric'] == 'order_to_delivery_days')
+        assert late_card['is_notable']
+        assert effect['is_significant']
+        assert effect['difference'] == pytest.approx(10, abs=0.5)
