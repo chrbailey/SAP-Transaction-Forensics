@@ -7,6 +7,7 @@ import { LLMProvider, LLMMessage, LLMResponse, LLMConfig, LLMUsage } from '../ty
 interface AnthropicResponse {
   content?: Array<{ type: string; text?: string }>;
   model?: string;
+  stop_reason?: string;
   usage?: {
     input_tokens?: number;
     output_tokens?: number;
@@ -18,15 +19,17 @@ export class AnthropicProvider implements LLMProvider {
   private apiKey: string;
   private baseUrl: string;
   private model: string;
-  private temperature: number;
+  private temperature: number | undefined;
   private maxTokens: number;
 
   constructor(config: LLMConfig) {
     this.apiKey = config.apiKey || process.env.ANTHROPIC_API_KEY || '';
     this.baseUrl = config.baseUrl || 'https://api.anthropic.com/v1';
-    this.model = config.model || 'claude-3-sonnet-20240229';
-    this.temperature = config.temperature ?? 0.3;
-    this.maxTokens = config.maxTokens ?? 2000;
+    this.model = config.model || '';
+    // Current models refuse this setting, so it is sent only when asked for
+    this.temperature = config.temperature;
+    // Leaves room for the thinking that current models do before they answer
+    this.maxTokens = config.maxTokens ?? 16000;
   }
 
   async isAvailable(): Promise<boolean> {
@@ -39,6 +42,11 @@ export class AnthropicProvider implements LLMProvider {
     if (!this.apiKey) {
       throw new Error(
         'Anthropic API key not configured. Set ANTHROPIC_API_KEY environment variable.'
+      );
+    }
+    if (!this.model) {
+      throw new Error(
+        'No Anthropic model set. Set the LLM_MODEL environment variable to a current model ID.'
       );
     }
 
@@ -61,7 +69,7 @@ export class AnthropicProvider implements LLMProvider {
           role: m.role,
           content: m.content,
         })),
-        temperature: this.temperature,
+        ...(this.temperature === undefined ? {} : { temperature: this.temperature }),
       }),
     });
 
@@ -71,7 +79,10 @@ export class AnthropicProvider implements LLMProvider {
     }
 
     const data = (await response.json()) as AnthropicResponse;
-    const textContent = data.content?.find(c => c.type === 'text');
+    const text = data.content?.find(c => c.type === 'text')?.text;
+    if (!text) {
+      throw new Error(`Anthropic sent no text (stop reason: ${data.stop_reason ?? 'unknown'})`);
+    }
 
     let usage: LLMUsage | undefined;
     if (data.usage) {
@@ -85,7 +96,7 @@ export class AnthropicProvider implements LLMProvider {
     }
 
     return {
-      content: textContent?.text || '',
+      content: text,
       model: data.model || this.model,
       usage,
     };

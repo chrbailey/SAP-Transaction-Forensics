@@ -71,7 +71,7 @@ reads the bundled synthetic data or files you export.
 | Source | Status | Detail |
 |---|---|---|
 | Synthetic SAP sales data | **Works** | Bundled. The server uses it unless told otherwise |
-| SAP sales exports (CSV) | **Works with order texts** | Pattern engine, `--csv-mode`. It invents notes for orders that have none ([Known Gaps](#known-gaps)) |
+| SAP sales exports (CSV) | **Works with order texts** | Pattern engine, `--csv-mode`. It stops if no order has a text |
 | SAP finance exports (CSV) | **Works** | MCP server, `SAP_ADAPTER=csv`. Reads BKPF, BSEG, SKA1, SKAT, CSKS, COEP and T001 |
 | Salesforce | **Synthetic data only** | A generator and an analysis script. A REST client exists in source, but the server does not accept it |
 | BPI Challenge 2019, SALT | **Demo scripts only** | Public datasets that you download first. See [Real SAP Data](#real-sap-data) |
@@ -81,16 +81,12 @@ reads the bundled synthetic data or files you export.
 
 ## Known Gaps
 
-Found by running version 3.0.2. Read these before you rely on a result.
+Found by running the code. Read these before you rely on a result.
 
-- **The sales CSV import invents order notes.** Any order without a text in your export
-  gets a made-up one, and the report then describes patterns in those notes without
-  saying so. Follow the steps in [Option B](#option-b-analyze-sap-sales-exports).
-- **Conformance checking raises false alarms on sales orders.** `check_conformance`
-  reports a missing delivery, goods issue and invoice on orders that have a delivery
-  and an invoice. Called without `doc_numbers`, it checks no orders at all.
-- **Approving a held request does not run it.** `ps_approve_hold` records the
-  approval, but the same request is held again when it is repeated.
+- **Conformance checking covers four steps of a sales order:** order, delivery, goods
+  issue and invoice. The credit check, order confirmation, picking and payment are not in
+  the data it reads, and the result lists them as `not_checked`. It always uses the
+  built-in model for sales orders. `model_id` works for purchasing event logs only.
 - **Nine evidence tools cannot be called yet.** They are built and tested, but not
   registered in the server. See
   [the list](#evidence-infrastructure-modules-not-yet-mcp-registered).
@@ -99,8 +95,8 @@ Found by running version 3.0.2. Read these before you rely on a result.
   comparators are called directly.
 - **The Salesforce report does not detect the ten planted scenarios.** It counts labels
   that the data generator wrote. The stage order checks and SAP timing gaps are computed.
-- **The handoff packet's script does not verify anything.** `verify-extractions.sh`
-  prints the expected hashes. A reviewer has to compare them by hand.
+- **The handoff packet's script needs a second extraction.** `verify-extractions.sh`
+  compares two manifests. A reviewer has to run the extractions again to make the other one.
 - **The MCP tools return document text as stored.** Only the pattern engine removes
   personal data.
 
@@ -190,7 +186,7 @@ on made-up data. It does not recreate these engagements.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-20%20|%2022%20|%2024-green.svg)](https://nodejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-2070%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-2090%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
 
 ---
 
@@ -207,7 +203,7 @@ Source modules that follow a finding from extraction to reviewer handoff, with a
 | **Reality-Gap Detector** | Three-way gap analysis: reference models vs documented business rules vs actual event logs |
 | **Finding Lifecycle** | 8-state machine with SQLite persistence, transition history, and deduplication |
 | **Reviewer Handoff** | Self-contained packet that a reviewer can read without access to a model |
-| **2,070 Passing Tests** | 1,630 MCP + 369 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
+| **2,090 Passing Tests** | 1,649 MCP + 370 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
 
 The evidence infrastructure is implemented and tested as source modules. Its nine
 tool definitions are not yet registered in the live MCP tool list; see
@@ -247,9 +243,9 @@ Put these CSV files in `input-data/`: `VBAK.csv` (order headers), `VBAP.csv` (it
 and `texts.csv` (order texts). `VBFA.csv` (document flow) is optional. The
 [CSV import guide](docs/csv_import_guide.md) covers the export steps and the columns.
 
-> **Always supply the texts, and leave out orders that have none.** The importer writes
-> its own note for every order without one, and the report does not mark it. Remove
-> those orders from `VBAK.csv` first, or the patterns you see may not be yours.
+> **Always supply the texts.** The patterns come from them, so the run stops if no order
+> has one. Orders without a text count in the averages, but not in any pattern, and the
+> run says how many there are.
 
 ```bash
 pip install numpy pandas scipy scikit-learn click   # one-time
@@ -649,7 +645,7 @@ LLM_MODEL=<an OpenAI model>
 # Option 3: Anthropic
 LLM_PROVIDER=anthropic
 LLM_API_KEY=<YOUR_ANTHROPIC_KEY>
-LLM_MODEL=<a current Claude model ID>   # always set this: the built-in default is retired
+LLM_MODEL=<a current Claude model ID>   # required: there is no default
 ```
 
 For air-gapped environments, use Ollama with locally downloaded models.
@@ -684,7 +680,7 @@ npx tsx ../demos/predict_outcome_demo.ts
 |------|-------------|-------|
 | `visualize_process_demo.ts` | Mermaid diagrams with bottleneck highlighting | Nothing |
 | `predict_outcome_demo.ts` | Risk scores and alerts | Nothing |
-| `check_conformance_demo.ts` | Deviation report format | Nothing, but it checks 0 orders today ([Known Gaps](#known-gaps)) |
+| `check_conformance_demo.ts` | Deviation report format | Nothing |
 | `ask_process_demo.ts` | Natural language questions | A language model |
 | `export_ocel_demo.ts` | OCEL 2.0 export with object/event breakdown | BPI 2019 |
 | `bpi_adapter_demo.ts` | Loads and summarizes the BPI data | BPI 2019 |
@@ -808,8 +804,8 @@ We've validated the MCP tools against real SAP datasets. View the detailed analy
 
 **Process Diagrams**: [Mermaid flowcharts for O2C and P2P](docs/analysis/process-diagrams.md)
 
-**Validation baseline**: 2,070 tests pass and 42 are skipped — 1,630 MCP
-server, 369 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
+**Validation baseline**: 2,090 tests pass and 42 are skipped — 1,649 MCP
+server, 370 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
 viewer tests. Run them with `make test`. CI also builds the server, runs the demos, and scans JavaScript,
 TypeScript, Python, and Actions with CodeQL.
 
@@ -1086,7 +1082,7 @@ Agent Request
 |------|---------|
 | `ps_precheck` | Dry-run: check if operation would be allowed |
 | `ps_list_holds` | List pending holds awaiting approval |
-| `ps_approve_hold` | Approve a held operation |
+| `ps_approve_hold` | Approve a held operation and run it once |
 | `ps_reject_hold` | Reject a held operation with reason |
 | `ps_agent_status` | Check circuit breaker state for an agent |
 | `ps_halt_agent` | Immediately halt an agent (blocks all ops) |
@@ -1114,8 +1110,8 @@ const approved = await mcp.callTool('ps_approve_hold', {
   hold_id: 'hold_abc123',
   approved_by: 'supervisor@example.com'
 });
-// Returns: { success: true, allowed: true, auditId: 'audit_xyz789' }
-// The search itself is not run (see Known Gaps)
+// Returns: { success: true, allowed: true, auditId: 'audit_xyz789', result: [...] }
+// One approval runs the search once. The same search made again is held again.
 ```
 
 ### Example: Emergency Agent Halt
@@ -1162,7 +1158,7 @@ await mcp.callTool('ps_resume_agent', { agent_id: 'agent-123' });
 |------|---------|---------|
 | `ask_process` | Natural language queries | answer, confidence, evidence, recommendations |
 | `export_ocel` | Export object-centric logs | OCEL 2.0 JSON with `output_format: "jsonocel"` |
-| `check_conformance` | Compare against O2C model ([false alarms today](#known-gaps)) | conformance_rate, deviations, severity_summary |
+| `check_conformance` | Compare against O2C model | conformance_rate, deviations, severity_summary, steps not checked |
 | `visualize_process` | Generate process diagrams | Mermaid/DOT/SVG with bottleneck highlighting |
 | `predict_outcome` | Rule-based outcome scoring | predictions, alerts, risk_levels, factors |
 
@@ -1202,7 +1198,7 @@ Claude Code until registration and adapter routing are completed.
 |------|---------|---------|
 | `ps_precheck` | Check if operation would be allowed | wouldAllow, wouldHold, reason |
 | `ps_list_holds` | List pending holds | Array of hold requests |
-| `ps_approve_hold` | Approve a held operation | Approval record with auditId |
+| `ps_approve_hold` | Approve a held operation and run it once | Approval record with auditId, and the operation's result |
 | `ps_reject_hold` | Reject a held operation | Success boolean |
 | `ps_agent_status` | Get agent circuit breaker state | isAllowed, state, haltReason |
 | `ps_halt_agent` | Halt an agent immediately | halted, agent_id |

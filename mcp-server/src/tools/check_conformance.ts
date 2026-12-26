@@ -24,6 +24,7 @@ import {
   ReferenceModel,
 } from '../conformance/index.js';
 import { BPITrace } from '../adapters/bpi/index.js';
+import { SearchResult } from '../types/sap.js';
 
 // ============================================================================
 // Type Definitions
@@ -93,6 +94,8 @@ export interface ConformanceResult {
   metadata: {
     analyzed_at: string;
     reference_model: string;
+    /** Steps of the model that the data source has no record of, so nothing is said about them */
+    not_checked?: string[];
     filters_applied: {
       doc_numbers?: string[];
       severity_filter: string;
@@ -200,11 +203,13 @@ export const CheckConformanceSchema = z.object({
   doc_numbers: z
     .array(z.string())
     .optional()
-    .describe('Specific document numbers to check. If omitted, checks recent documents.'),
+    .describe('Specific document numbers to check. If omitted, checks the newest orders.'),
   model_id: z
     .string()
     .optional()
-    .describe('Reference model ID (e.g., "o2c-simple", "p2p-detailed"). Auto-detected if omitted.'),
+    .describe(
+      'Reference model ID for purchasing event logs (e.g., "p2p-simple", "p2p-detailed"). Sales orders always use the built-in model.'
+    ),
   include_deviations: z
     .boolean()
     .default(true)
@@ -264,7 +269,7 @@ Use this tool to:
 
 Parameters:
 - doc_numbers: Specific document numbers to check (optional)
-- model_id: Reference model to use (auto-detected if omitted)
+- model_id: Reference model for purchasing event logs. Sales orders always use the built-in one
 - include_deviations: Include detailed deviation list (default: true)
 - severity_filter: Filter by 'all', 'critical', 'major', 'minor' (default: 'all')
 - max_traces: Maximum traces to analyze (default: 100)
@@ -287,7 +292,8 @@ Returns:
       model_id: {
         type: 'string',
         enum: ['o2c-simple', 'o2c-detailed', 'p2p-simple', 'p2p-detailed'],
-        description: 'Reference model ID (auto-detected if omitted)',
+        description:
+          'Reference model ID for purchasing event logs. Sales orders always use the built-in model.',
       },
       include_deviations: {
         type: 'boolean',
@@ -312,11 +318,11 @@ Returns:
 // ============================================================================
 
 /**
- * Map a raw activity/event type to the reference model activity name
+ * Map a raw activity/event type to the reference model activity name.
+ * SAP document categories are case-sensitive, so they are looked up as they are.
  */
 function mapToReferenceActivity(activityType: string): string | null {
-  const mapped = ACTIVITY_MAPPING[activityType.toLowerCase()];
-  return mapped || null;
+  return ACTIVITY_MAPPING[activityType] ?? ACTIVITY_MAPPING[activityType.toLowerCase()] ?? null;
 }
 
 /**
@@ -328,46 +334,31 @@ function getActivityOrder(activityName: string): number {
 }
 
 /**
- * Check if an activity is required in the reference model
+ * Steps that no document in the flow stands for, such as credit checks
  */
-function isActivityRequired(activityName: string): boolean {
-  const activity = O2C_REFERENCE_MODEL.find(a => a.name === activityName);
-  return activity?.required ?? false;
+const STEPS_NOT_IN_DATA = O2C_REFERENCE_MODEL.map(a => a.name).filter(
+  name => !Object.values(ACTIVITY_MAPPING).includes(name)
+);
+
+/** One dated step of an order. Goods issue has a date but no time. */
+interface Step {
+  activity: string;
+  date: string;
+  time: string;
 }
 
 /**
- * Determine severity based on deviation type and activity
+ * True only when the data shows that a came before b. Two steps on the same day
+ * count as in order unless both have a time. SAP stores an unset time as 000000.
  */
-function determineSeverity(deviationType: DeviationType, activityName?: string): DeviationSeverity {
-  // Critical: Missing required activities or fundamental sequence violations
-  if (deviationType === 'missing_activity' && activityName) {
-    if (isActivityRequired(activityName)) {
-      return 'critical';
-    }
-  }
+function happenedBefore(a: Step, b: Step): boolean {
+  const digits = (value: string): string => value.replace(/\D/g, '');
+  const [dayA, dayB] = [digits(a.date).slice(0, 8), digits(b.date).slice(0, 8)];
+  if (!dayA || !dayB) return false;
+  if (dayA !== dayB) return dayA < dayB;
 
-  if (deviationType === 'skipped_step' && activityName) {
-    if (['delivery_created', 'goods_issued', 'invoice_created'].includes(activityName)) {
-      return 'critical';
-    }
-  }
-
-  if (deviationType === 'wrong_order') {
-    // Invoice before delivery is critical
-    return 'critical';
-  }
-
-  // Major: Important but not critical deviations
-  if (deviationType === 'skipped_step') {
-    return 'major';
-  }
-
-  if (deviationType === 'unexpected_activity') {
-    return 'major';
-  }
-
-  // Minor: Other deviations
-  return 'minor';
+  const [timeA, timeB] = [digits(a.time), digits(b.time)];
+  return Number(timeA) > 0 && Number(timeB) > 0 && timeA < timeB;
 }
 
 /**
@@ -401,67 +392,54 @@ async function analyzeCase(
       return { conforming: false, deviations };
     }
 
-    // Build actual activity sequence from document flow
-    const actualActivities: Array<{ name: string; timestamp: string; docNumber: string }> = [];
+    // Sort the documents of the flow into the steps they stand for
+    const orders: Step[] = [];
+    const deliveries: Array<Step & { number: string }> = [];
+    const goodsIssues = new Map<string, Step>();
+    const invoices: Array<Step & { deliveries: string[] }> = [];
 
-    // Always add order_created as first activity
-    actualActivities.push({
-      name: 'order_created',
-      timestamp: `${docFlow.flow[0]?.created_date || ''}T${docFlow.flow[0]?.created_time || ''}`,
-      docNumber: orderNumber,
-    });
-
-    // Track which document types we've seen
-    const seenDocTypes = new Set<string>();
-    seenDocTypes.add('order_created');
-
-    // Process flow documents
     for (const flowDoc of docFlow.flow) {
-      const mappedActivity = mapToReferenceActivity(flowDoc.doc_category || flowDoc.doc_type);
+      const activity = mapToReferenceActivity(flowDoc.doc_category || flowDoc.doc_type);
+      const step = {
+        activity: activity ?? '',
+        date: flowDoc.created_date || '',
+        time: flowDoc.created_time || '',
+      };
 
-      if (mappedActivity && mappedActivity !== 'order_created') {
-        actualActivities.push({
-          name: mappedActivity,
-          timestamp: `${flowDoc.created_date}T${flowDoc.created_time}`,
-          docNumber: flowDoc.doc_number,
-        });
-        seenDocTypes.add(mappedActivity);
-
-        // Check for goods issued (via delivery timing if available)
-        if (mappedActivity === 'delivery_created') {
-          try {
-            const deliveryTiming = await withTimeout(
-              adapter.getDeliveryTiming({ vbeln: flowDoc.doc_number }),
-              config.defaultTimeoutMs,
-              'check_conformance:delivery_timing'
-            );
-
-            if (deliveryTiming?.header_timing.actual_gi_date) {
-              actualActivities.push({
-                name: 'goods_issued',
-                timestamp: `${deliveryTiming.header_timing.actual_gi_date}T000000`,
-                docNumber: flowDoc.doc_number,
-              });
-              seenDocTypes.add('goods_issued');
-            }
-          } catch {
-            // Ignore timing fetch errors
-          }
+      if (activity === 'order_created') {
+        orders.push(step);
+      } else if (activity === 'delivery_created') {
+        deliveries.push({ ...step, number: flowDoc.doc_number });
+        const timing = await withTimeout(
+          adapter.getDeliveryTiming({ vbeln: flowDoc.doc_number }),
+          config.defaultTimeoutMs,
+          'check_conformance:delivery_timing'
+        );
+        const issued = timing?.header_timing.actual_gi_date;
+        if (issued) {
+          goodsIssues.set(flowDoc.doc_number, { activity: 'goods_issued', date: issued, time: '' });
         }
+      } else if (activity === 'invoice_created') {
+        invoices.push({
+          ...step,
+          deliveries: (flowDoc.items ?? []).flatMap(item => (item.ref_doc ? [item.ref_doc] : [])),
+        });
       }
     }
 
-    // Sort by timestamp
-    actualActivities.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-
     // Check 1: Missing required activities
-    const requiredActivities = O2C_REFERENCE_MODEL.filter(a => a.required);
-    for (const required of requiredActivities) {
-      if (!seenDocTypes.has(required.name)) {
+    const counts: Record<string, number> = {
+      order_created: 1,
+      delivery_created: deliveries.length,
+      goods_issued: goodsIssues.size,
+      invoice_created: invoices.length,
+    };
+    for (const required of O2C_REFERENCE_MODEL.filter(a => a.required)) {
+      if (!counts[required.name]) {
         deviations.push({
           case_id: orderNumber,
           deviation_type: 'missing_activity',
-          severity: determineSeverity('missing_activity', required.name),
+          severity: 'critical',
           description: `Required activity '${required.name}' not found in process`,
           expected: required.name,
           actual: 'Not found',
@@ -471,66 +449,39 @@ async function analyzeCase(
       }
     }
 
-    // Check 2: Wrong order of activities
-    let lastOrder = 0;
-    for (let i = 0; i < actualActivities.length; i++) {
-      const activity = actualActivities[i];
-      if (!activity) continue;
+    // Check 2: Wrong order. Only steps that belong together are compared, because an
+    // order can have a second delivery after the first one was invoiced.
+    const reportIfBefore = (step: Step, previous: Step): void => {
+      if (!happenedBefore(step, previous)) return;
+      deviations.push({
+        case_id: orderNumber,
+        deviation_type: 'wrong_order',
+        severity: 'critical',
+        description: `Activity '${step.activity}' occurred before '${previous.activity}'`,
+        expected: `${previous.activity} -> ${step.activity}`,
+        actual: `${step.activity} -> ${previous.activity}`,
+        activity: step.activity,
+        position: getActivityOrder(step.activity),
+      });
+    };
 
-      const expectedOrder = getActivityOrder(activity.name);
-
-      if (expectedOrder > 0 && expectedOrder < lastOrder) {
-        // Activity is out of order
-        const previousActivity = actualActivities[i - 1];
-        deviations.push({
-          case_id: orderNumber,
-          deviation_type: 'wrong_order',
-          severity: determineSeverity('wrong_order', activity.name),
-          description: `Activity '${activity.name}' occurred before '${previousActivity?.name || 'previous activity'}'`,
-          expected: `${previousActivity?.name || 'N/A'} -> ${activity.name}`,
-          actual: `${activity.name} -> ${previousActivity?.name || 'N/A'}`,
-          activity: activity.name,
-          position: i,
-        });
-      }
-
-      if (expectedOrder > lastOrder) {
-        lastOrder = expectedOrder;
-      }
+    const order = orders[0];
+    for (const delivery of deliveries) {
+      if (order) reportIfBefore(delivery, order);
+      const issued = goodsIssues.get(delivery.number);
+      if (issued) reportIfBefore(issued, delivery);
+    }
+    for (const invoice of invoices) {
+      // The goods issue has no time and can be missing, so the delivery itself counts too
+      const earlier = deliveries
+        .filter(delivery => invoice.deliveries.includes(delivery.number))
+        .flatMap(delivery => [goodsIssues.get(delivery.number) ?? [], delivery].flat());
+      const skipped = earlier.find(step => happenedBefore(invoice, step));
+      if (skipped) reportIfBefore(invoice, skipped);
     }
 
-    // Check 3: Skipped optional steps (important ones)
-    const optionalImportant = ['credit_check', 'picking_completed'];
-    for (const activityName of optionalImportant) {
-      if (!seenDocTypes.has(activityName)) {
-        // Check if we have subsequent activities
-        const activityOrder = getActivityOrder(activityName);
-        const hasLaterActivities = actualActivities.some(
-          a => getActivityOrder(a.name) > activityOrder
-        );
-
-        if (hasLaterActivities) {
-          deviations.push({
-            case_id: orderNumber,
-            deviation_type: 'skipped_step',
-            severity: 'minor',
-            description: `Optional activity '${activityName}' was skipped`,
-            expected: activityName,
-            actual: 'Skipped',
-            activity: activityName,
-          });
-        }
-      }
-    }
-
-    // Check 4: Repeated activities (potential rework)
-    const activityCounts = new Map<string, number>();
-    for (const activity of actualActivities) {
-      const count = activityCounts.get(activity.name) || 0;
-      activityCounts.set(activity.name, count + 1);
-    }
-
-    for (const [activityName, count] of activityCounts) {
+    // Check 3: Repeated activities (potential rework)
+    for (const [activityName, count] of Object.entries(counts)) {
       if (count > 1) {
         deviations.push({
           case_id: orderNumber,
@@ -692,6 +643,37 @@ async function executeP2PConformance(
   return conformanceResult;
 }
 
+/** Rows to read when looking for orders. One order has several text rows. */
+const ORDER_SEARCH_ROWS = 100_000;
+
+/**
+ * Find orders to check, newest first: those of the last 30 days, or all if there are none
+ */
+async function findNewestOrders(
+  adapter: SAPAdapter,
+  config: { defaultTimeoutMs: number }
+): Promise<string[]> {
+  const search = (dates: { date_from?: string; date_to?: string }): Promise<SearchResult[]> =>
+    withTimeout(
+      adapter.searchDocText({
+        pattern: '.',
+        doc_type: 'sales',
+        limit: ORDER_SEARCH_ROWS,
+        ...dates,
+      }),
+      config.defaultTimeoutMs,
+      'check_conformance:search'
+    );
+  const day = (time: number): string => new Date(time).toISOString().slice(0, 10);
+  const now = Date.now();
+
+  let found = await search({ date_from: day(now - 30 * 24 * 60 * 60 * 1000), date_to: day(now) });
+  if (found.length === 0) found = await search({});
+
+  found.sort((a, b) => (b.dates.created ?? '').localeCompare(a.dates.created ?? ''));
+  return [...new Set(found.map(r => r.doc_key))];
+}
+
 /**
  * Execute O2C conformance check using standard SAP adapter
  */
@@ -703,35 +685,12 @@ async function executeO2CConformance(
   const config = getPolicyConfig();
   let docNumbers = input.doc_numbers || [];
 
-  // If no specific documents provided, search for recent orders
   if (docNumbers.length === 0) {
-    try {
-      const now = new Date();
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      const dateTo = now.toISOString().split('T')[0] as string;
-      const dateFrom = thirtyDaysAgo.toISOString().split('T')[0] as string;
-
-      const searchResults = await withTimeout(
-        adapter.searchDocText({
-          pattern: '.*',
-          doc_type: 'sales',
-          date_from: dateFrom,
-          date_to: dateTo,
-          limit: 50,
-        }),
-        config.defaultTimeoutMs,
-        'check_conformance:search'
-      ).catch(() => []);
-
-      docNumbers = [
-        ...new Set(
-          searchResults
-            .filter(r => r.doc_type === 'sales' || r.doc_type === 'order')
-            .map(r => r.doc_key)
-        ),
-      ];
-    } catch {
-      docNumbers = [];
+    docNumbers = (await findNewestOrders(adapter, config)).slice(0, input.max_traces);
+    if (docNumbers.length === 0) {
+      throw new Error(
+        'No sales orders found in this data source. Use doc_numbers to check specific orders.'
+      );
     }
   }
 
@@ -778,15 +737,6 @@ async function executeO2CConformance(
   const conformanceRate =
     totalCases > 0 ? Math.round((conformingCases / totalCases) * 100 * 100) / 100 : 0;
 
-  // Select reference model name
-  let modelName = 'SAP O2C Standard v1.0';
-  if (input.model_id) {
-    const selectedModel = getModelById(input.model_id);
-    if (selectedModel) {
-      modelName = `${selectedModel.name} v${selectedModel.version}`;
-    }
-  }
-
   const result: ConformanceResult = {
     conformance_rate: conformanceRate,
     total_cases: totalCases,
@@ -797,7 +747,9 @@ async function executeO2CConformance(
     deviations: input.include_deviations ? allDeviations : [],
     metadata: {
       analyzed_at: new Date().toISOString(),
-      reference_model: modelName,
+      // The only model that sales orders are checked against, whatever model_id says
+      reference_model: 'SAP O2C Standard v1.0',
+      not_checked: STEPS_NOT_IN_DATA,
       filters_applied: {
         severity_filter: input.severity_filter,
         ...(input.doc_numbers ? { doc_numbers: input.doc_numbers } : {}),

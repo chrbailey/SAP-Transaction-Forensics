@@ -103,7 +103,7 @@ def ingest(ctx, input_dir: str, output: Optional[str], csv_mode: bool):
     if csv_mode:
         click.echo(f"Loading CSV data from {input_path}...")
         try:
-            documents = load_csv_directory(input_path, random_seed=ctx.config['random_seed'])
+            documents = load_csv_directory(input_path)
         except ValueError as e:
             click.echo(f"Error loading CSV files: {e}", err=True)
             sys.exit(1)
@@ -399,14 +399,14 @@ def run(ctx, input_dir: str, output_dir: str, output_format: str, mode: str, csv
     if csv_mode:
         # Load from CSV exports
         try:
-            documents = load_csv_directory(input_path, random_seed=ctx.config['random_seed'])
+            documents = load_csv_directory(input_path)
             click.echo(f"  Loaded {len(documents)} documents from CSV exports")
         except ValueError as e:
             click.echo(f"Error loading CSV files: {e}", err=True)
             click.echo("\nCSV mode requires these files in the input directory:", err=True)
             click.echo("  - VBAK.csv (sales order headers) - REQUIRED", err=True)
             click.echo("  - VBAP.csv (sales order items) - REQUIRED", err=True)
-            click.echo("  - texts.csv or STXH.csv (order texts) - optional", err=True)
+            click.echo("  - texts.csv or STXL.csv (order texts) - REQUIRED for patterns", err=True)
             click.echo("  - VBFA.csv (document flow) - optional", err=True)
             sys.exit(1)
     else:
@@ -419,6 +419,22 @@ def run(ctx, input_dir: str, output_dir: str, output_format: str, mode: str, csv
         sys.exit(1)
 
     click.echo(f"  Loaded {len(documents)} documents")
+
+    if csv_mode:
+        n_without_text = sum(not doc['consolidated_text'] for doc in documents)
+        if n_without_text == len(documents):
+            click.echo(
+                f"Error: None of the {len(documents)} orders has a text, and patterns are found "
+                "in order texts.\nAdd texts.csv with the columns TDNAME and TDLINE. TDNAME must "
+                "start with the order number exactly as VBAK.csv writes it.",
+                err=True
+            )
+            sys.exit(1)
+        if n_without_text:
+            click.echo(
+                f"  {n_without_text} of {len(documents)} orders have no text. They count in the "
+                "averages, but not in any pattern."
+            )
 
     # Step 2: Redact
     click.echo("\n[2/6] Applying redaction...")

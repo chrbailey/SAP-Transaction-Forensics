@@ -53,16 +53,10 @@ Required columns:
 - KWMENG (Order Quantity)
 - NETWR (Net Value)
 
-### Step 3: Export Texts (Optional but Recommended)
+### Step 3: Export Texts
 
-For document texts, you have two options:
-
-**Option A: Combined Text Export**
-Use a custom report or SQL query to extract texts from STXH/STXL tables.
-
-**Option B: Skip Text Export**
-If no text file is provided, the pattern engine will generate synthetic texts
-based on order characteristics (value, order type, sales org, etc.).
+Use a custom report or SQL query to extract texts from the STXH/STXL tables, and save
+them as `texts.csv`. Patterns are found in these texts, so a run stops if no order has one.
 
 ### Step 4: Export VBFA (Optional)
 

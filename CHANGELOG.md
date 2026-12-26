@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Sales CSV import:** stop writing made-up notes for orders without a text. A blank text no longer becomes the word "None". Those orders stay in the averages, but no pattern includes them. The run says how many there are, and stops when no order has a text. Reports made with an earlier version from exports with missing texts can describe patterns in made-up notes: run them again.
+- **Sales order conformance:** stop reporting a missing delivery, goods issue and invoice on orders that have them. Compare the dates of linked documents only. List the steps that the data does not hold as `not_checked`, and name the model that was used.
+- **Sales order conformance without `doc_numbers`:** check the newest orders instead of none, and report an error instead of 0% when there are none.
+- **Approvals:** `ps_approve_hold` now runs the held request once and returns its result. An unknown, expired or already decided hold is an error.
+- **`ask_process` with Anthropic:** remove the retired default model and the temperature setting that current models refuse. `LLM_MODEL` is now required for Anthropic. A reply without text is an error.
+- **`ask_process` with OpenAI or Anthropic:** give each provider its own key when `LLM_API_KEY` is not set, and stop sending the Ollama model name to OpenAI.
+- **Handoff packet:** `verify-extractions.sh` now compares the replay hashes with the manifest of a second extraction, and fails when one differs or is missing. Before, it only printed them.
+- **Pattern engine:** add the missing `click` requirement, without which the command line does not start.
+- **Intake form demo:** ask for a model ID instead of using a retired model, and say when the built-in engine answered because the API call failed.
+
+### Removed
+
+- The `random_seed` parameter of `CSVLoader` and `load_csv_directory`, which only controlled the made-up notes.
+
 ## [3.0.2] - 2026-12-24
 
 ### Fixed
