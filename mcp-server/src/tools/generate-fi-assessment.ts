@@ -66,7 +66,7 @@ produces a unified report suitable for client delivery.
 
 The report includes:
 - Executive summary with overall risk rating
-- Journal entry anomalies (weekend postings, round amounts, backdated entries, etc.)
+- Journal entry anomalies (weekend postings, backdated entries, missing explanations, etc.)
 - Segregation of duties conflicts
 - GL balance analysis (trial balance, variances, suspense accounts)
 - Prioritized recommendations
@@ -181,7 +181,8 @@ export async function executeGenerateFIAssessment(
       journalResult.anomalies,
       sodResult.conflicts,
       glResult,
-      config
+      config,
+      journalResult.summary.limits
     );
 
     auditContext.success(assessment.executive_summary.total_anomalies);

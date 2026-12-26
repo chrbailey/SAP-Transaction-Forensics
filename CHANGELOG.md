@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`analyze_journal_entries`:** report manual and closing entries without an explanation, where the header text (BKTXT) and every line text (SGTXT) are blank or filler such as "." or "n/a". When the export lacks those columns, the result says how many entries could not be checked instead of reporting them. The assessment report shows both.
+
 ### Fixed
+
+- **`analyze_journal_entries` and `generate_fi_assessment`:** say when the list was cut off at the maximum number of results. The counts covered only the listed findings, without saying so.
 
 - **Sales CSV import:** stop writing made-up notes for orders without a text. A blank text no longer becomes the word "None". Those orders stay in the averages, but no pattern includes them. The run says how many there are, and stops when no order has a text. Reports made with an earlier version from exports with missing texts can describe patterns in made-up notes: run them again.
 - **Sales text report:** show the delays that go with each group of order texts. The figures were calculated and saved in `correlation_stats.json`, but every pattern card said "No statistically significant timing differences". Run earlier reports again.

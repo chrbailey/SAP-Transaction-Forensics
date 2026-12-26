@@ -97,6 +97,10 @@ Found by running the code. Read these before you rely on a result.
   and reversed each document in BKPF. Vendor master changes are not in that table, so the
   two vendor-and-payment conflicts find nothing in a normal export. Roles and
   authorizations are not read either.
+- **The missing explanation check reads two fields:** the header text and the line texts.
+  Long texts and attachments are not in BKPF or BSEG, so an entry explained only there is
+  reported. It tests whether there is a text, not whether the text is true. Manual entries
+  are recognized by nine transaction codes, such as FB50 and FB01.
 - **The Salesforce report does not detect the ten planted scenarios.** It counts labels
   that the data generator wrote. The stage order checks and SAP timing gaps are computed.
 - **The handoff packet's script needs a second extraction.** `verify-extractions.sh`
@@ -207,7 +211,7 @@ Source modules that follow a finding from extraction to reviewer handoff, with a
 | **Reality-Gap Detector** | Three-way gap analysis: reference models vs documented business rules vs actual event logs |
 | **Finding Lifecycle** | 8-state machine with SQLite persistence, transition history, and deduplication |
 | **Reviewer Handoff** | Self-contained packet that a reviewer can read without access to a model |
-| **2,094 Passing Tests** | 1,652 MCP + 371 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
+| **2,107 Passing Tests** | 1,665 MCP + 371 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
 
 The evidence infrastructure is implemented and tested as source modules. Its nine
 tool definitions are not yet registered in the live MCP tool list; see
@@ -275,6 +279,10 @@ block in [`.mcp.json`](.mcp.json) and restart Claude Code:
 
 Then ask Claude to run `analyze_journal_entries` or `analyze_sod`. In this mode the
 sales order tools return nothing.
+
+Include the text columns, `BKTXT` in `BKPF` and `SGTXT` in `BSEG`. `analyze_journal_entries`
+then also reports manual and closing entries that nobody explained: every text is blank or
+filler such as "." or "n/a". Without those columns it says how many entries it could not check.
 
 > **Live SAP connection:** not available yet. `docker-compose --profile rfc up` and
 > `SAP_ADAPTER=ecc_rfc` both stop with "not yet implemented". The RFC adapter is in
@@ -531,9 +539,9 @@ and supports `max_traces`.
 
 ### Conformance Checking
 
-Compare actual SAP processes against expected Order-to-Cash models. This tool
-currently raises false alarms on sales orders (see [Known Gaps](#known-gaps)). The
-report below shows the format, not a real result:
+Compare actual SAP processes against expected Order-to-Cash models. For sales orders it
+covers four steps (see [Known Gaps](#known-gaps)). The report below shows the format,
+not a real result:
 
 ```
 Conformance Report: 94.2% (4,712 / 5,000 cases)
@@ -808,7 +816,7 @@ We've validated the MCP tools against real SAP datasets. View the detailed analy
 
 **Process Diagrams**: [Mermaid flowcharts for O2C and P2P](docs/analysis/process-diagrams.md)
 
-**Validation baseline**: 2,094 tests pass and 42 are skipped — 1,652 MCP
+**Validation baseline**: 2,107 tests pass and 42 are skipped — 1,665 MCP
 server, 371 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
 viewer tests. Run them with `make test`. CI also builds the server, runs the demos, and scans JavaScript,
 TypeScript, Python, and Actions with CodeQL.
@@ -1172,7 +1180,7 @@ These need finance exports. See [Option C](#option-c-check-sap-finance-exports).
 
 | Tool | Purpose | Returns |
 |------|---------|---------|
-| `analyze_journal_entries` | Journal entry anomaly detection | anomalies, risk_scores, patterns |
+| `analyze_journal_entries` | Journal entry anomaly detection, including entries without an explanation | anomalies, summary, limits |
 | `analyze_sod` | Segregation of duties analysis | conflicts, violation_count, users |
 | `analyze_gl_balances` | GL account balance analysis | balance_anomalies, trends |
 | `get_fi_document` | Retrieve FI document details | header, line_items, amounts |

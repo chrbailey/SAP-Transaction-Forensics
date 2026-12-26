@@ -275,7 +275,8 @@ export type AnomalyType =
   | 'split_below_threshold'
   | 'large_amount'
   | 'unusual_time'
-  | 'reversal_pattern';
+  | 'reversal_pattern'
+  | 'missing_explanation';
 
 /**
  * Individual journal entry anomaly finding
@@ -557,6 +558,8 @@ export interface ForensicAssessment {
   };
   /** Journal entry anomalies */
   journal_entry_anomalies: JournalEntryAnomaly[];
+  /** What the journal entry analysis could not check or left out */
+  limits: string[];
   /** SoD conflicts */
   sod_conflicts: SoDConflict[];
   /** GL balance analysis */
