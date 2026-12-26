@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Sales CSV import:** stop writing made-up notes for orders without a text. A blank text no longer becomes the word "None". Those orders stay in the averages, but no pattern includes them. The run says how many there are, and stops when no order has a text. Reports made with an earlier version from exports with missing texts can describe patterns in made-up notes: run them again.
+- **Sales text report:** show the delays that go with each group of order texts. The figures were calculated and saved in `correlation_stats.json`, but every pattern card said "No statistically significant timing differences". Run earlier reports again.
+- **Sales text report:** stop writing `NaN` when a measure has the same value on every order. It is not valid JSON.
+- **`analyze_sod`:** stop counting a reversal (FB08) as an approval. A user who posted an entry and reversed it was reported as a critical "posts and approves" conflict.
 - **Sales order conformance:** stop reporting a missing delivery, goods issue and invoice on orders that have them. Compare the dates of linked documents only. List the steps that the data does not hold as `not_checked`, and name the model that was used.
 - **Sales order conformance without `doc_numbers`:** check the newest orders instead of none, and report an error instead of 0% when there are none.
 - **Approvals:** `ps_approve_hold` now runs the held request once and returns its result. An unknown, expired or already decided hold is an error.

@@ -93,6 +93,10 @@ Found by running the code. Read these before you rely on a result.
 - **The default contradiction engine reports 5 of its 12 categories:** amount,
   quantity, date, sequence and entity. The other seven work only when their
   comparators are called directly.
+- **The segregation of duties check sees FI documents only.** It reads who parked, posted
+  and reversed each document in BKPF. Vendor master changes are not in that table, so the
+  two vendor-and-payment conflicts find nothing in a normal export. Roles and
+  authorizations are not read either.
 - **The Salesforce report does not detect the ten planted scenarios.** It counts labels
   that the data generator wrote. The stage order checks and SAP timing gaps are computed.
 - **The handoff packet's script needs a second extraction.** `verify-extractions.sh`
@@ -186,7 +190,7 @@ on made-up data. It does not recreate these engagements.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-20%20|%2022%20|%2024-green.svg)](https://nodejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-2090%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-2094%20passing-brightgreen.svg)](https://github.com/chrbailey/SAP-Transaction-Forensics/actions/workflows/ci.yml)
 
 ---
 
@@ -203,7 +207,7 @@ Source modules that follow a finding from extraction to reviewer handoff, with a
 | **Reality-Gap Detector** | Three-way gap analysis: reference models vs documented business rules vs actual event logs |
 | **Finding Lifecycle** | 8-state machine with SQLite persistence, transition history, and deduplication |
 | **Reviewer Handoff** | Self-contained packet that a reviewer can read without access to a model |
-| **2,090 Passing Tests** | 1,649 MCP + 370 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
+| **2,094 Passing Tests** | 1,652 MCP + 371 pattern engine + 44 synthetic data + 24 discovery + 3 viewer; 42 skipped |
 
 The evidence infrastructure is implemented and tested as source modules. Its nine
 tool definitions are not yet registered in the live MCP tool list; see
@@ -804,8 +808,8 @@ We've validated the MCP tools against real SAP datasets. View the detailed analy
 
 **Process Diagrams**: [Mermaid flowcharts for O2C and P2P](docs/analysis/process-diagrams.md)
 
-**Validation baseline**: 2,090 tests pass and 42 are skipped — 1,649 MCP
-server, 370 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
+**Validation baseline**: 2,094 tests pass and 42 are skipped — 1,652 MCP
+server, 371 pattern engine, 44 synthetic data, 24 pattern discovery, and 3
 viewer tests. Run them with `make test`. CI also builds the server, runs the demos, and scans JavaScript,
 TypeScript, Python, and Actions with CodeQL.
 
