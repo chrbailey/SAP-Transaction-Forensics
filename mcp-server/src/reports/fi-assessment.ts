@@ -31,7 +31,8 @@ export function buildAssessment(
   anomalies: JournalEntryAnomaly[],
   sodConflicts: SoDConflict[],
   glResult: GLBalanceResult,
-  config: ForensicConfig = DEFAULT_FORENSIC_CONFIG
+  config: ForensicConfig = DEFAULT_FORENSIC_CONFIG,
+  limits: string[] = []
 ): ForensicAssessment {
   // Count findings by severity
   const allSeverities = [...anomalies.map(a => a.severity), ...sodConflicts.map(c => c.severity)];
@@ -65,6 +66,12 @@ export function buildAssessment(
   const roundCount = anomalies.filter(a => a.anomaly_type === 'round_amount').length;
   if (roundCount > 0) {
     keyConcerns.push(`${roundCount} round-amount entries flagged for review`);
+  }
+  const unexplainedCount = anomalies.filter(a => a.anomaly_type === 'missing_explanation').length;
+  if (unexplainedCount > 0) {
+    keyConcerns.push(
+      `${unexplainedCount} journal ${unexplainedCount === 1 ? 'entry' : 'entries'} without an explanation`
+    );
   }
   if (glResult.suspense_flags.length > 0) {
     keyConcerns.push(
@@ -109,6 +116,7 @@ export function buildAssessment(
       key_concerns: keyConcerns,
     },
     journal_entry_anomalies: anomalies,
+    limits,
     sod_conflicts: sodConflicts,
     gl_analysis: glResult,
     recommendations,
@@ -213,6 +221,18 @@ function buildRecommendations(
     });
   }
 
+  // Missing explanations
+  const unexplained = anomalies.filter(a => a.anomaly_type === 'missing_explanation');
+  if (unexplained.length > 0) {
+    recs.push({
+      priority: unexplained.some(a => a.severity === 'high') ? 'high' : 'medium',
+      category: 'Journal Entry Review',
+      recommendation:
+        'Ask the people who posted these entries for the reason and the supporting document. Require a text for manual entries: make the header text mandatory for the document type (OBA7), or the line text through the field status group.',
+      affected_items: unexplained.length,
+    });
+  }
+
   // Suspense accounts
   if (glResult.suspense_flags.length > 0) {
     recs.push({
@@ -312,6 +332,15 @@ export function renderAssessmentReport(assessment: ForensicAssessment): string {
   // Section 1: Journal Entry Anomalies
   lines.push('## 1. Journal Entry Analysis');
   lines.push('');
+
+  if (assessment.limits.length > 0) {
+    lines.push('**Limits of this run**');
+    lines.push('');
+    for (const limit of assessment.limits) {
+      lines.push(`- ${limit}`);
+    }
+    lines.push('');
+  }
 
   if (assessment.journal_entry_anomalies.length === 0) {
     lines.push('No journal entry anomalies detected.');
@@ -551,6 +580,7 @@ function formatAnomalyType(type: string): string {
     large_amount: 'Large Amount',
     unusual_time: 'Unusual Time',
     reversal_pattern: 'Reversal Pattern',
+    missing_explanation: 'Missing Explanation',
   };
   return labels[type] || type;
 }

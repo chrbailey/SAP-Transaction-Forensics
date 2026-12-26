@@ -12,6 +12,7 @@
  * - Unusual posting keys
  * - Split-just-below-threshold patterns
  * - Unusual posting times
+ * - Manual and closing entries without an explanation (BKTXT and SGTXT)
  *
  * Input: FI/CO dataset loaded via CSV adapter
  * Output: Ranked anomaly list with severity, evidence, and risk scores
@@ -97,12 +98,16 @@ Detection patterns:
 - Unusual posting keys — rare BSCHL values for the account type
 - Split-below-threshold — multiple entries by same user summing near approval limit
 - Unusual times — postings outside normal business hours
+- Missing explanations — manual and closing entries whose header text (BKTXT) and
+  line texts (SGTXT) are all blank or filler such as "." or "n/a". Needs both columns
+  in the export. Long texts and attachments are not in BKPF/BSEG and are not read.
 
 Risk scoring: Each anomaly receives a 0-100 risk score based on type and context.
 
 Data source: Load FI/CO data via CSV adapter (SE16/SE16N exports) or provide csv_file path.
 
-Returns: Ranked list of anomalies with document references and evidence.`,
+Returns: Ranked list of anomalies with document references and evidence. Tell the user
+about every entry in summary.limits: what the export did not allow checking, and findings left out of the list.`,
   inputSchema: {
     type: 'object' as const,
     properties: {
@@ -209,6 +214,22 @@ function parseHour(hhmmss: string): number {
 // ============================================================================
 // Detection Rules
 // ============================================================================
+
+/** Transaction codes that a person uses to enter a posting by hand */
+const MANUAL_TCODES = new Set([
+  'FB01',
+  'F-02',
+  'F-01',
+  'FB50',
+  'FBS1',
+  'FB05',
+  'FV50',
+  'FV60',
+  'FBV1', // Parked documents
+]);
+
+/** Manual entries up to this amount are not significant on their own */
+const SIGNIFICANT_MANUAL_AMOUNT = 10000;
 
 /**
  * Detect weekend/holiday postings
@@ -448,28 +469,15 @@ function detectManualEntries(
 ): JournalEntryAnomaly[] {
   const anomalies: JournalEntryAnomaly[] = [];
 
-  // Manual transaction codes (user-initiated postings)
-  const manualTCodes = new Set([
-    'FB01',
-    'F-02',
-    'F-01',
-    'FB50',
-    'FBS1',
-    'FB05',
-    'FV50',
-    'FV60',
-    'FBV1', // Parked documents
-  ]);
-
   for (const doc of bkpf) {
-    if (doc.TCODE && manualTCodes.has(doc.TCODE)) {
+    if (doc.TCODE && MANUAL_TCODES.has(doc.TCODE)) {
       const lineItems = bsegMap.get(`${doc.BUKRS}|${doc.BELNR}|${doc.GJAHR}`) || [];
       const totalAmount = lineItems
         .filter(li => li.SHKZG === 'S')
         .reduce((sum, li) => sum + (li.WRBTR || 0), 0);
 
       // Only flag significant manual entries
-      if (totalAmount > 10000) {
+      if (totalAmount > SIGNIFICANT_MANUAL_AMOUNT) {
         anomalies.push({
           anomaly_type: 'manual_entry',
           severity: totalAmount > 500000 ? 'high' : totalAmount > 100000 ? 'medium' : 'low',
@@ -698,6 +706,99 @@ function detectUnusualTimes(
   return anomalies;
 }
 
+/** What people type when a text is required and they have nothing to say */
+const FILLER_TEXTS = new Set(['na', 'none', 'nil', 'null', 'tbd']);
+
+/**
+ * Whether a text says anything: not blank, only punctuation, one repeated
+ * character ("x", "000"), or a filler word
+ */
+function isExplanation(text: string | undefined): boolean {
+  const core = (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return core !== '' && !/^([a-z0-9])\1*$/.test(core) && !FILLER_TEXTS.has(core);
+}
+
+/**
+ * Detect manual and closing entries that nobody explained.
+ *
+ * A document is only reported when its header text and all its line texts were in
+ * the export. The rest is counted in limits, so that a missing column does not
+ * read as a clean result or as a finding.
+ */
+function detectMissingExplanations(
+  bkpf: BKPF[],
+  bsegMap: Map<string, BSEG[]>,
+  config: ForensicConfig
+): { anomalies: JournalEntryAnomaly[]; limits: string[] } {
+  const anomalies: JournalEntryAnomaly[] = [];
+  let unseen = 0;
+
+  for (const doc of bkpf) {
+    const isManual = doc.TCODE !== undefined && MANUAL_TCODES.has(doc.TCODE);
+    // Periods 13 to 16 are the special periods for closing entries
+    const isClosing =
+      isLastNDaysOfMonth(doc.BUDAT, config.period_end_days) || Number(doc.MONAT) > 12;
+    if (!isManual && !isClosing) continue;
+
+    const lineItems = bsegMap.get(`${doc.BUKRS}|${doc.BELNR}|${doc.GJAHR}`) || [];
+    const texts = [doc.BKTXT, ...lineItems.map(li => li.SGTXT)];
+    if (texts.some(isExplanation)) continue;
+    if (lineItems.length === 0 || texts.includes(undefined)) {
+      unseen++;
+      continue;
+    }
+
+    const totalAmount = lineItems
+      .filter(li => li.SHKZG === 'S')
+      .reduce((sum, li) => sum + (li.WRBTR || 0), 0);
+    const severity: ForensicSeverity =
+      isManual && isClosing && totalAmount >= config.approval_threshold
+        ? 'high'
+        : isManual && (isClosing || totalAmount > SIGNIFICANT_MANUAL_AMOUNT)
+          ? 'medium'
+          : 'low';
+    const kind = isManual ? (isClosing ? 'Manual closing entry' : 'Manual entry') : 'Closing entry';
+
+    anomalies.push({
+      anomaly_type: 'missing_explanation',
+      severity,
+      description: `${kind} without an explanation in the header or any line text: ${totalAmount.toLocaleString()} ${doc.WAERS}`,
+      document_key: `${doc.BUKRS}-${doc.BELNR}-${doc.GJAHR}`,
+      bukrs: doc.BUKRS,
+      belnr: doc.BELNR,
+      gjahr: doc.GJAHR,
+      budat: doc.BUDAT,
+      cpudt: doc.CPUDT,
+      amount: totalAmount,
+      currency: doc.WAERS,
+      user: doc.USNAM,
+      tcode: doc.TCODE,
+      evidence: {
+        document_type: doc.BLART,
+        posting_period: doc.MONAT,
+        texts_found: [...new Set(texts.filter(text => text))],
+        reference: doc.XBLNR,
+        line_item_count: lineItems.length,
+        accounts_touched: [...new Set(lineItems.map(li => li.HKONT))],
+      },
+      risk_score: severity === 'high' ? 65 : severity === 'medium' ? 45 : 20,
+    });
+  }
+
+  const limits: string[] = [];
+  if (unseen > 0) {
+    limits.push(
+      `Missing explanations: ${unseen} manual or closing document(s) could not be checked, because the export has no header text (BKTXT), line text (SGTXT) or line items for them.`
+    );
+  }
+  if (bkpf.every(doc => doc.TCODE === undefined)) {
+    limits.push(
+      'Manual entries: the export has no TCODE column, so manual entries could not be told apart from automatic ones.'
+    );
+  }
+  return { anomalies, limits };
+}
+
 // ============================================================================
 // Main Analysis Function
 // ============================================================================
@@ -706,7 +807,7 @@ function runJournalEntryAnalysis(
   dataset: FICoDataset,
   input: AnalyzeJournalEntriesInput,
   config: ForensicConfig
-): JournalEntryAnomaly[] {
+): { anomalies: JournalEntryAnomaly[]; limits: string[] } {
   // Filter BKPF records
   let filteredBKPF = dataset.bkpf;
 
@@ -724,7 +825,7 @@ function runJournalEntryAnalysis(
   }
 
   if (filteredBKPF.length === 0) {
-    return [];
+    return { anomalies: [], limits: [] };
   }
 
   // Build BSEG lookup map: "BUKRS|BELNR|GJAHR" → BSEG[]
@@ -737,6 +838,8 @@ function runJournalEntryAnalysis(
     bsegMap.get(key)!.push(li);
   }
 
+  const explanations = detectMissingExplanations(filteredBKPF, bsegMap, config);
+
   // Run all detection rules
   const allAnomalies: JournalEntryAnomaly[] = [
     ...detectWeekendPostings(filteredBKPF, bsegMap, config),
@@ -747,6 +850,7 @@ function runJournalEntryAnalysis(
     ...detectUnusualPostingKeys(filteredBKPF, bsegMap, config),
     ...detectSplitBelowThreshold(filteredBKPF, bsegMap, config),
     ...detectUnusualTimes(filteredBKPF, bsegMap, config),
+    ...explanations.anomalies,
   ];
 
   // Filter by severity
@@ -769,7 +873,16 @@ function runJournalEntryAnalysis(
   });
 
   // Limit results
-  return filtered.slice(0, input.max_results);
+  const limits = [...explanations.limits];
+  if (filtered.length > input.max_results) {
+    limits.push(
+      `Only the highest-scoring ${input.max_results} of ${filtered.length} findings are listed and counted.`
+    );
+  }
+  return {
+    anomalies: filtered.slice(0, input.max_results),
+    limits,
+  };
 }
 
 // ============================================================================
@@ -787,6 +900,7 @@ export async function executeAnalyzeJournalEntries(
     by_severity: Record<ForensicSeverity, number>;
     by_type: Record<string, number>;
     top_users: Array<{ user: string; anomaly_count: number }>;
+    limits: string[];
   };
 }> {
   const input = AnalyzeJournalEntriesSchema.parse(rawInput);
@@ -830,7 +944,7 @@ export async function executeAnalyzeJournalEntries(
     };
 
     // Run analysis
-    const anomalies = runJournalEntryAnalysis(dataset, input, config);
+    const { anomalies, limits } = runJournalEntryAnalysis(dataset, input, config);
 
     // Build summary
     const bySeverity: Record<ForensicSeverity, number> = {
@@ -861,6 +975,7 @@ export async function executeAnalyzeJournalEntries(
         by_severity: bySeverity,
         by_type: byType,
         top_users: topUsers,
+        limits,
       },
     };
 
