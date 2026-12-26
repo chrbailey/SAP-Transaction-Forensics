@@ -23,7 +23,7 @@ docker-compose up --build
 make demo
 
 # Analyze SAP sales exports (VBAK.csv, VBAP.csv and texts.csv in ./input-data).
-# Orders without a text get an invented one: remove them from VBAK.csv first.
+# Patterns come from the texts: the run stops if no order has one.
 cd pattern-engine && python3 -m src.main run --csv-mode --input-dir ../input-data --output-dir ../output
 
 # Live RFC connection: not available. The server stops with "not yet implemented" for ecc_rfc.
@@ -144,7 +144,7 @@ transaction-forensics/
 |---|---|
 | `ps_precheck` | Dry-run operation check |
 | `ps_list_holds` | List pending holds |
-| `ps_approve_hold` / `ps_reject_hold` | Hold management |
+| `ps_approve_hold` / `ps_reject_hold` | Approve a held request and run it, or reject it |
 | `ps_agent_status` | Check agent state |
 | `ps_halt_agent` / `ps_resume_agent` | Emergency controls |
 | `ps_stats` | Governance statistics |
@@ -160,6 +160,8 @@ transaction-forensics/
 ```bash
 # LLM providers (choose one)
 OLLAMA_HOST=http://localhost:11434      # Local, private (default provider)
+LLM_PROVIDER=ollama                     # or openai, anthropic
+LLM_MODEL=llama3                        # Required for anthropic: there is no default
 OPENAI_API_KEY=sk-...                   # Cloud option
 ANTHROPIC_API_KEY=sk-ant-...            # Cloud option
 
