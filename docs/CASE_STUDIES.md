@@ -6,9 +6,7 @@ counts, and category distributions are actual.** Used with permission for
 educational purposes.
 
 These engagements predate this open-source tool — they are the field experience
-that motivated it. The patterns each case surfaced (license waste, organizational
-stress, control-bypass) are the same classes of finding the detectors in this
-repository are built to catch.
+that motivated it. The tool does not recreate them.
 
 > **The thesis:** Structured data tells you *what happened*. Unstructured text
 > tells you *why*. Every enterprise system generates both — timestamps, amounts,
@@ -49,18 +47,18 @@ ROI** with a **0.8-month payback period**.
 
 ---
 
-## Case 2 — MedTech Manufacturer: Help-Desk Ticket Forensics During Acquisition
+## Case 2 — Manufacturer: Help-Desk Ticket Review
 
-**Engagement:** NetSuite implementation + post-acquisition support
-**Context:** a diagnostics manufacturer acquired by a Fortune 500. Structured data
-showed normal operations. **2,525 help-desk tickets told a different story.**
+**Engagement:** NetSuite implementation and support
+**Context:** a manufacturer in the middle of a large organizational change. Structured
+data showed normal operations. **2,525 help-desk tickets told a different story.**
 
 | Metric | Value |
 |---|---|
 | Help-desk tickets | 2,525 |
 | Categories | 11 |
 | Uncategorized | 38% |
-| ERP users | 3,992 |
+| Employee records | 3,992 |
 | Inventory items | 1,423 |
 
 **Ticket category distribution:** Uncategorized 956 · Finance 469 · Access 257 ·
@@ -69,67 +67,57 @@ Cost Accounting 84 · Quality 77 · Order Mgmt 66.
 
 **What the ticket text revealed (real tickets):**
 
-- **Data integrity —** *"How did 20413 turn into 20433?"* The inventory team can't explain an item-number mutation. Both items exist in structured data; the ticket reveals someone doesn't trust the data — and is right to.
-- **System workarounds —** *"Explore creating dummy transactions for MRP."* Manufacturing is fabricating transactions to work around MRP limits. Structured data records them as real; auditors would never know.
-- **Escalation culture —** repeated *"URGENT"* tickets for routine vendor payments. Payments posted on time, so the stress is invisible in transaction data.
-- **Acquisition chaos —** 257 *"Request for NetSuite Access"* tickets (10% of all tickets), many from the acquiring company's domains. IT is drowning in onboarding.
+- **Data integrity —** *"How did 20413 turn into 20433?"* Both items exist in the structured data. Only the ticket shows that someone didn't trust an item number and couldn't explain it.
+- **System workarounds —** *"Explore creating dummy transactions for MRP."* Someone wanted to work around MRP limits. The ticket doesn't say whether it was done. If it was, those transactions look like any other in the structured data.
+- **Escalation culture —** repeated *"URGENT"* tickets for routine vendor payments. Payments posted on time, so the pressure is invisible in transaction data.
+- **Onboarding load —** 257 *"Request for NetSuite Access"* tickets, 10% of all tickets.
 
-**The contrast:** ERP data showed 3,992 employees, 1,044 active customers, 1,423
+**The contrast:** ERP data showed 3,992 employee records, 1,044 active customers, 1,423
 items, 307 BOMs, 465 GL accounts, 5,035 bin locations — *status: operational*.
-The ticket text showed dummy transactions, mutating item numbers, an overwhelmed
-team (38% uncategorized), and an "URGENT" escalation culture.
+The ticket text showed a planned workaround, an item number nobody could explain, a
+team too busy to sort 38% of its tickets, and routine work marked "URGENT".
 
 ---
 
-## Case 3 — Connected Hardware Manufacturer: High-Growth ERP Forensics
+## Case 3 — Hardware Manufacturer: Reading the Fields Next to the Status
 
-**Engagement:** ERP migration assessment + ITGC audit + international expansion (multi-year)
-**Context:** a high-growth hardware manufacturer scaling rapidly, migrating
-legacy → enterprise ERP. **3M+ ERP records** analyzed alongside ITGC audit
-findings and process documentation.
+**Engagement:** ERP data review
+**Context:** a fast-growing hardware manufacturer. **3M+ rows** exported from its ERP.
 
 | Metric | Value |
 |---|---|
 | CSV rows analyzed | 3M+ |
 | Sales orders | 102K |
-| RMA returns | 97K |
-| Vendors | 43K |
-| Customers | 10K |
-| RMA rate | 28.6% |
+| Return line items | 97K |
+| Customer deductions | 7,610 |
+| Customer accounts with at least one return | 312 of 1,090 reviewed (28.6%) |
 
-**Data sources:** master data (10K customers, 43K vendors, 8.7K fixed assets, 5K
-contacts); transaction data (102K sales orders, 1M+ EDI lines, 97K RMAs, 164K
-credit memos); governance/text (ITGC audit, SOD analysis, 7,610 deductions, call notes).
+**What the fields next to the status showed:**
 
-**Forensic findings:**
+- **Credit holds:** the sales order header carries both a "Customer On Credit Hold" flag and a "Shipment Hold Released by Finance" field. Read together, they show orders that shipped to customers flagged for credit risk after finance released the hold. A release can be the right decision. Neither field says why it was made.
+- **Returns:** the 97K return line items fall into six types (Open Box, Closed Box, Destroyed in Field, Stock Rotation, Warranty, Error Shipment). A type is a bucket, not a cause. The 28.6% is the share of reviewed customer accounts with at least one return. It is not a return rate for products or orders.
+- **Approval routing:** 7,610 customer deductions went through "Next Approver" and "Set Rerouted Next Approver" fields. A field for rerouting suggests that the normal route often did not work.
 
-- **ITGC violations (external audit):** 7 users with Administrator role; a terminated employee still active. 153 active users across 40 roles, with SOD violations at both role and user level. 4 generic shared accounts, no formalized change-management policy, admin access to both dev and prod, no post-implementation review — critical gaps for a publicly traded company.
-- **Credit-hold overrides:** sales-order headers carry both a "Customer On Credit Hold" flag and a "Shipment Hold Released by Finance" field. Cross-referencing reveals orders shipped to customers already flagged for credit risk. The structured status says "shipped"; the override field says it shouldn't have been.
-- **Return-rate anomaly:** of 1,090 customer accounts, 312 had at least one RMA event (**28.62%**), with only 67.5% on-time delivery. 97K RMA line items across 6 types (Open Box, Closed Box, Destroyed in Field, Stock Rotation, Warranty, Error Shipment) — reason codes hint at systemic quality/logistics failures the structured data can't explain.
-- **Approval-chain complexity:** 7,610 customer deductions routed through "Next Approver" and "Set Rerouted Next Approver" chains. The rerouting field exists *specifically because the normal approval chain fails regularly.*
-
-**The contrast:** ERP data said 102K orders processed, 97K returns authorized, 43K
-vendors, orders shipped/invoiced/cleared, international entities operational —
-*status: functioning*. The governance + text layer revealed credit holds overridden
-to ship anyway, a 28.6% return rate signaling systemic issues, 7 admin users (SOX
-risk for a public company), a terminated employee still in the system, and approval
-chains so broken a "reroute" field had to exist.
+**The contrast:** the status fields said orders were shipped, invoiced and cleared. The
+fields next to them showed released credit holds, returns without a cause, and approvals
+that had to be rerouted. The reasons were somewhere else.
 
 ---
 
 ## Why this matters for the tool
 
-Each case is a real instance of a detector class shipped in this repo:
+The findings above shaped the kinds of conflict this repository describes:
 
-| Field finding | Maps to detector |
+| Field finding | Kind of conflict |
 |---|---|
-| Dormant / departed-employee licenses | access & lifecycle anomalies |
-| Dummy transactions for MRP | fabricated-transaction / reality-gap detection |
-| Credit-hold overrides | `POLICY_OVERRIDE` / `APPROVAL_BYPASS` contradiction types |
-| Terminated employee still active; 7 admins | `SOD_VIOLATION`, segregation-of-duties analysis |
-| PO created before PR | `TEMPORAL_IMPOSSIBILITY` / retroactive-documentation |
-| Reroute-because-chain-fails | conformance deviation vs. reference process model |
+| Licenses of dormant or departed users | Access that outlives its reason |
+| Dummy transactions planned for MRP | Records that do not reflect a real event (reality gap) |
+| Shipped after a released credit hold | `POLICY_OVERRIDE` / `APPROVAL_BYPASS` |
+| Approvals that had to be rerouted | Deviation from the expected process |
 
-The synthetic demo in [`demo/`](../demo/) plants these same pattern classes into
-generated data so anyone can see the detectors fire — with zero access to a real
-SAP or NetSuite system.
+These are kinds of conflict, not finished detectors. The tool does not yet read user
+logins, credit status or approval routing from an export. See
+[Known Gaps](../README.md#known-gaps) for what each check covers today.
+
+The synthetic demo in [`demo/`](../demo/) shows a timing check between Salesforce and SAP
+on made-up data, with no access to a real system.

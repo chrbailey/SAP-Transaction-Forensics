@@ -456,8 +456,8 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
         </div>
 
         <div style="padding:14px;background:var(--bg);border-radius:6px;border-left:3px solid #9050E9">
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px">BPI: 57K Payment Blocks — Why?</div>
-          <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">Structured data shows 22.7% of POs hit payment blocks. <strong>The event log can't explain why</strong> — that answer lives in vendor correspondence, invoice discrepancy notes, and buyer emails that aren't in the event log.</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">BPI: 57K Payment Blocks Removed — Why?</div>
+          <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">The event log shows 57,136 payment block removals. <strong>It can't explain why</strong> — that answer lives in vendor correspondence, invoice discrepancy notes, and buyer emails that aren't in the event log.</div>
           <div style="margin-top:8px;font-size:10px;font-family:var(--mono);color:#9050E9;cursor:pointer" onclick="switchTab('bpi')">See BPI Challenge tab &#8594;</div>
         </div>
 
@@ -467,7 +467,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
     <!-- The real-world statement -->
     <div style="background:var(--sf-nav);border-radius:var(--radius);padding:24px 28px;color:white;box-shadow:var(--shadow-md)">
       <div style="font-size:14px;line-height:1.8;opacity:0.9">
-        <strong style="opacity:1">20 years of ERP consulting taught me this:</strong> In every engagement where something went wrong — billing disputes, project failures, compliance gaps — the structured transaction data looked clean. The truth was always in the unstructured layer: the email where someone said "skip the approval," the timesheet that didn't match the progress report, the SOW deliverable that was marked complete but never started. This tool automates finding those discrepancies at scale.
+        <strong style="opacity:1">29 years in ERP taught me this:</strong> In every engagement where something went wrong — billing disputes, project failures, compliance gaps — the structured transaction data looked clean. The truth was always in the unstructured layer: the email where someone said "skip the approval," the timesheet that didn't match the progress report, the SOW deliverable that was marked complete but never started. This tool automates finding those discrepancies at scale.
       </div>
     </div>
   </div>
@@ -607,8 +607,8 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
   <div onclick="switchTab('cases')" style="cursor:pointer;background:linear-gradient(135deg,#032D60,#0176D3);border-radius:var(--radius);padding:20px 24px;color:white;box-shadow:var(--shadow-md);display:flex;align-items:center;gap:20px;margin-bottom:16px;transition:all 0.15s" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'">
     <div style="flex:1">
       <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:0.6;margin-bottom:4px">Real-World Client Data</div>
-      <div style="font-size:16px;font-weight:700">3 anonymized engagements — 3M+ ERP records, $103K savings, ITGC violations, 28.6% RMA rate</div>
-      <div style="font-size:12px;opacity:0.7;margin-top:4px">License audit + ticket forensics + high-growth hardware company ERP forensics with credit hold overrides and SOD violations</div>
+      <div style="font-size:16px;font-weight:700">3 anonymized engagements — 3M+ ERP rows, 2,525 help desk tickets, $103K savings</div>
+      <div style="font-size:12px;opacity:0.7;margin-top:4px">License audit, help desk ticket review, and an ERP data review of released credit holds and returns</div>
     </div>
     <div style="font-size:14px;font-weight:700;opacity:0.8;white-space:nowrap">View Cases &#8594;</div>
   </div>
@@ -723,7 +723,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
         </div>
       </div>
       <div style="margin-top:16px;padding:12px;background:var(--bg);border-radius:6px;font-size:12px;color:var(--text-secondary);line-height:1.6">
-        <strong>The honest version:</strong> Claude Code is a force multiplier. The 1,639-test, 7-adapter, 7-evidence-system platform you see here was built in weeks, not months. But the AI doesn't know what's worth finding — it doesn't know that a PO-before-PR is a Sarbanes-Oxley risk, or that 22.7% payment block rates are 4x industry norms. Domain expertise decides what to look for; AI makes looking fast.
+        <strong>The honest version:</strong> Claude Code is a force multiplier. The 1,639-test, 7-adapter, 7-evidence-system platform you see here was built in weeks, not months. But the AI doesn't know what's worth finding — it doesn't know that a PO dated before its PR needs a second look, or that a removed payment block can be a normal step. Domain expertise decides what to look for; AI makes looking fast.
       </div>
     </div>
   </div>
@@ -1431,17 +1431,17 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
       <div class="stat-card accent-green">
         <div class="stat-card-value">32%</div>
         <div class="stat-card-label">Top 2 Variants Coverage</div>
-        <div class="stat-card-sub">Only 2 of hundreds of paths cover a third of cases</div>
+        <div class="stat-card-sub">2 of thousands of paths cover a third of cases</div>
       </div>
       <div class="stat-card" style="border-left:4px solid var(--high)">
         <div class="stat-card-value">57,136</div>
-        <div class="stat-card-label">Payment Blocks</div>
-        <div class="stat-card-sub">22.7% of all POs required manual block removal</div>
+        <div class="stat-card-label">Payment Block Removals</div>
+        <div class="stat-card-sub">Events in the log. Some are normal releases after goods receipt</div>
       </div>
       <div class="stat-card" style="border-left:4px solid var(--critical)">
         <div class="stat-card-value">2,835</div>
-        <div class="stat-card-label">Incomplete Cases</div>
-        <div class="stat-card-sub">POs that never progressed past creation</div>
+        <div class="stat-card-label">Only a PO</div>
+        <div class="stat-card-sub">Nothing after creation: cancelled, or still open when the log ended</div>
       </div>
     </div>
   </div>
@@ -1472,7 +1472,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
           </tr>
           <tr style="border-bottom:1px solid var(--border-light)">
             <td style="padding:10px 16px;font-family:var(--mono);color:var(--high);font-weight:700">3</td>
-            <td style="padding:10px 16px"><span style="font-family:var(--mono);font-size:11px">Create PO → Goods Receipt</span> <span style="font-size:10px;color:var(--high);font-weight:600">(incomplete)</span></td>
+            <td style="padding:10px 16px"><span style="font-family:var(--mono);font-size:11px">Create PO → Goods Receipt</span> <span style="font-size:10px;color:var(--high);font-weight:600">(no invoice in the log)</span></td>
             <td style="padding:10px 16px;text-align:right;font-family:var(--mono);font-weight:600">9,443</td>
             <td style="padding:10px 16px;text-align:right;font-family:var(--mono)">3.8%</td>
           </tr>
@@ -1484,7 +1484,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
           </tr>
           <tr>
             <td style="padding:10px 16px;font-family:var(--mono);color:var(--critical);font-weight:700">5</td>
-            <td style="padding:10px 16px"><span style="font-family:var(--mono);font-size:11px">Create PO</span> <span style="font-size:10px;color:var(--critical);font-weight:600">(abandoned — never progressed)</span></td>
+            <td style="padding:10px 16px"><span style="font-family:var(--mono);font-size:11px">Create PO</span> <span style="font-size:10px;color:var(--critical);font-weight:600">(nothing after creation)</span></td>
             <td style="padding:10px 16px;text-align:right;font-family:var(--mono);font-weight:600">2,835</td>
             <td style="padding:10px 16px;text-align:right;font-family:var(--mono)">1.1%</td>
           </tr>
@@ -1492,40 +1492,31 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
       </table>
     </div>
     <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">
-      Key finding: Variants 1 and 2 differ only in whether the vendor invoice arrives before or after goods receipt — a classic "3-way match" ordering question in P2P. Variant 4 shows 2.8% of cases require payment block removal, indicating invoice discrepancies.
+      Key finding: Variants 1 and 2 differ only in whether the vendor invoice arrives before or after goods receipt — a classic "3-way match" ordering question in P2P. Variant 4 adds one step: a payment block was removed before the invoice was cleared.
     </div>
   </div>
 
   <!-- SECTION: Anomalies & Issues -->
   <div class="section">
-    <div class="section-title">Anomalies Detected</div>
+    <div class="section-title">Points to Check</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)">
-        <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--critical)">Process Issues</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--critical)">In the Process</div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--critical-bg);border-radius:4px;font-size:12px">
-            <span>Payment blocks requiring intervention</span><span style="font-family:var(--mono);font-weight:700;color:var(--critical)">57,136</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--high-bg);border-radius:4px;font-size:12px">
-            <span>Quantity changes after PO creation</span><span style="font-family:var(--mono);font-weight:700;color:var(--high)">21,449</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--high-bg);border-radius:4px;font-size:12px">
-            <span>Price changes after PO creation</span><span style="font-family:var(--mono);font-weight:700;color:var(--high)">12,423</span>
+            <span>Payment block removals</span><span style="font-family:var(--mono);font-weight:700;color:var(--critical)">57,136</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--medium-bg);border-radius:4px;font-size:12px">
-            <span>Deleted / cancelled orders</span><span style="font-family:var(--mono);font-weight:700;color:var(--medium)">5,298</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--medium-bg);border-radius:4px;font-size:12px">
-            <span>Abandoned POs (single event)</span><span style="font-family:var(--mono);font-weight:700;color:var(--medium)">2,835</span>
+            <span>Cases with only a PO</span><span style="font-family:var(--mono);font-weight:700;color:var(--medium)">2,835</span>
           </div>
         </div>
       </div>
       <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)">
         <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--sf-blue)">Resource Concentration</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Top 10 resources handle 63% of all 1.6M events, creating operational risk if key personnel are unavailable.</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">The top 10 resources account for 63% of all 1.6M events. 25% have no user recorded.</div>
         <div style="display:flex;flex-direction:column;gap:6px">
           <div style="display:flex;align-items:center;gap:8px;font-size:12px">
-            <span style="font-family:var(--mono);width:80px;font-weight:600">System</span>
+            <span style="font-family:var(--mono);width:80px;font-weight:600">(none)</span>
             <div style="flex:1;height:16px;background:var(--bg);border-radius:3px;overflow:hidden"><div style="width:25%;height:100%;background:var(--sf-blue);border-radius:3px"></div></div>
             <span style="font-family:var(--mono);width:48px;text-align:right">25.0%</span>
           </div>
@@ -1545,37 +1536,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
             <span style="font-family:var(--mono);width:48px;text-align:right">4.6%</span>
           </div>
         </div>
-        <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">user_002 alone handles 166,353 events (10.4%). Single-person bottleneck risk.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SECTION: Document Types -->
-  <div class="section">
-    <div class="section-title">Document & Matching Types</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)">
-        <div style="font-size:13px;font-weight:700;margin-bottom:12px">Purchase Order Types</div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>Standard PO</span><span style="font-family:var(--mono);font-weight:600">152,562 (60.6%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:60.6%;height:100%;background:var(--sf-blue);border-radius:3px"></div></div>
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>Framework Order</span><span style="font-family:var(--mono);font-weight:600">62,543 (24.9%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:24.9%;height:100%;background:#9050E9;border-radius:3px"></div></div>
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>Consignment</span><span style="font-family:var(--mono);font-weight:600">36,629 (14.6%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:14.6%;height:100%;background:var(--low);border-radius:3px"></div></div>
-        </div>
-      </div>
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)">
-        <div style="font-size:13px;font-weight:700;margin-bottom:12px">Invoice Matching Strategy</div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>3-way match, invoice after GR</span><span style="font-family:var(--mono);font-weight:600">164,874 (65.5%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:65.5%;height:100%;background:var(--sf-blue);border-radius:3px"></div></div>
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>3-way match, invoice before GR</span><span style="font-family:var(--mono);font-weight:600">67,583 (26.9%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:26.9%;height:100%;background:var(--high);border-radius:3px"></div></div>
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>2-way match</span><span style="font-family:var(--mono);font-weight:600">19,277 (7.7%)</span></div>
-          <div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:7.7%;height:100%;background:var(--medium);border-radius:3px"></div></div>
-        </div>
-        <div style="margin-top:10px;font-size:11px;color:var(--text-muted)">3-way matching compares PO, goods receipt, and invoice. The 26.9% "invoice before GR" cases are where vendors bill before physical delivery — common but higher fraud risk.</div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">user_002 has 166,353 events (10.4%). Worth checking whether that is one person.</div>
       </div>
     </div>
   </div>
@@ -1585,10 +1546,10 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
     <div class="section-title">Forensic Insight</div>
     <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm)">
       <div style="font-size:14px;line-height:1.7;color:var(--text-secondary)">
-        <p style="margin-bottom:12px">This dataset comes from a <strong>real multinational company</strong> (anonymized for BPI Challenge 2019). The process mining community uses it as a benchmark for purchase-to-pay analysis. Our forensic engine processed the full 1.6M event log and surfaced several structural concerns:</p>
-        <p style="margin-bottom:12px"><strong>Payment blocks (22.7%)</strong> — Nearly 1 in 4 purchase orders hit a payment block requiring human intervention. This signals systematic issues in invoice matching or vendor master data quality. In a healthy P2P process, payment block rates should be under 5%.</p>
-        <p style="margin-bottom:12px"><strong>Process variability</strong> — With the top 2 variants covering only 32% of cases, the remaining 68% follow hundreds of different paths. This "spaghetti process" pattern makes it difficult to automate, audit, or optimize. Industry benchmarks target 80%+ coverage in the top 5 variants.</p>
-        <p><strong>Resource concentration</strong> — user_002 processes 10.4% of all events. If this person is unavailable (vacation, resignation), the bottleneck could cascade across the entire P2P process. This is a classic single-point-of-failure that process mining can identify but traditional audits miss.</p>
+        <p style="margin-bottom:12px">This dataset comes from a <strong>real multinational company</strong> (anonymized for BPI Challenge 2019). The process mining community uses it as a benchmark for purchase-to-pay analysis. The full log of 1.6M events raises three questions that it cannot answer itself:</p>
+        <p style="margin-bottom:12px"><strong>Payment blocks</strong> — 57,136 events removed a payment block. Some are the normal release after a goods receipt. Others may be a problem that someone fixed. The log does not say which.</p>
+        <p style="margin-bottom:12px"><strong>Process variability</strong> — With the top 2 variants covering only 32% of cases, the remaining 68% follow thousands of different paths. That makes the process hard to automate or audit. Why did each one leave the usual path?</p>
+        <p><strong>Resource concentration</strong> — user_002 has 10.4% of all events. Is that one person, and who steps in when they are away?</p>
       </div>
     </div>
   </div>
@@ -1880,15 +1841,15 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
     </div>
   </div>
 
-  <!-- ═══════════ CASE 2: MedTech Ticket Forensics ═══════════ -->
+  <!-- ═══════════ CASE 2: Manufacturer, Help Desk Ticket Review ═══════════ -->
   <div class="section">
-    <div class="section-title">Case 2 — MedTech Manufacturer: Help Desk Ticket Forensics During Acquisition</div>
+    <div class="section-title">Case 2 — Manufacturer: Help Desk Ticket Review</div>
     <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)">
 
       <div style="padding:20px 24px;background:linear-gradient(135deg,#1a1a2e,#16213e);color:white">
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:0.6;margin-bottom:4px">Engagement: NetSuite Implementation + Post-Acquisition Support</div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:0.6;margin-bottom:4px">Engagement: NetSuite Implementation + Support</div>
         <div style="font-size:18px;font-weight:700">2,525 help desk tickets reveal organizational stress invisible in ERP transaction data</div>
-        <div style="font-size:12px;opacity:0.7;margin-top:4px">Diagnostics manufacturer acquired by Fortune 500. Structured data showed normal operations. Tickets told a different story.</div>
+        <div style="font-size:12px;opacity:0.7;margin-top:4px">A manufacturer in the middle of a large organizational change. Structured data showed normal operations. Tickets told a different story.</div>
       </div>
 
       <!-- Metrics -->
@@ -1907,7 +1868,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
         </div>
         <div style="padding:16px;text-align:center;border-right:1px solid var(--border)">
           <div style="font-size:24px;font-weight:800;font-family:var(--mono)">3,992</div>
-          <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">ERP Users</div>
+          <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">Employee Records</div>
         </div>
         <div style="padding:16px;text-align:center">
           <div style="font-size:24px;font-weight:800;font-family:var(--mono)">1,423</div>
@@ -1986,13 +1947,13 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
           <div style="padding:14px;background:var(--critical-bg);border-radius:6px;border-left:3px solid var(--critical)">
             <div style="font-size:11px;font-family:var(--mono);color:var(--critical);margin-bottom:6px">DATA INTEGRITY</div>
             <div style="font-size:13px;font-weight:600;margin-bottom:4px">"How did 20413 turn into 20433?"</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Inventory team can't explain item number mutation. Structured data shows both items exist. The ticket reveals someone doesn't trust the data — and they're right to question it.</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Both items exist in the structured data. Only the ticket shows that someone didn't trust an item number and couldn't explain it.</div>
           </div>
 
           <div style="padding:14px;background:var(--high-bg);border-radius:6px;border-left:3px solid var(--high)">
             <div style="font-size:11px;font-family:var(--mono);color:var(--high);margin-bottom:6px">SYSTEM WORKAROUNDS</div>
             <div style="font-size:13px;font-weight:600;margin-bottom:4px">"Explore creating dummy transactions for MRP"</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Manufacturing is building fake transactions to work around MRP limitations. Structured data will show these as real — auditors would never know.</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Someone wanted to work around MRP limits. The ticket doesn't say whether it was done. If it was, those transactions look like any other in the structured data.</div>
           </div>
 
           <div style="padding:14px;background:var(--medium-bg);border-radius:6px;border-left:3px solid var(--medium)">
@@ -2002,9 +1963,9 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
           </div>
 
           <div style="padding:14px;background:#E8F4FD;border-radius:6px;border-left:3px solid var(--sf-blue)">
-            <div style="font-size:11px;font-family:var(--mono);color:var(--sf-blue);margin-bottom:6px">ACQUISITION CHAOS</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--sf-blue);margin-bottom:6px">ONBOARDING LOAD</div>
             <div style="font-size:13px;font-weight:600;margin-bottom:4px">257 "Request for NetSuite Access" tickets</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">10% of all tickets are access requests — many from acquiring company email domains. IT is drowning in onboarding during the acquisition. ERP data shows users; tickets show the churn.</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">10% of all tickets are access requests. ERP data shows users. Tickets show the work of adding them.</div>
           </div>
 
         </div>
@@ -2014,7 +1975,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
           <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px 0 0 8px;padding:16px">
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px">ERP Transaction Data</div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
-              &#8226; 3,992 employees in system<br>
+              &#8226; 3,992 employee records<br>
               &#8226; 1,044 active customers<br>
               &#8226; 1,423 inventory items tracked<br>
               &#8226; 307 bills of materials<br>
@@ -2028,11 +1989,10 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8B1A15;margin-bottom:10px">Ticket Text Analysis</div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
               &#8226; 38% of tickets uncategorized (overwhelmed)<br>
-              &#8226; Dummy transactions created as workarounds<br>
-              &#8226; Item numbers mutating unexplainably<br>
+              &#8226; Dummy transactions planned as a workaround<br>
+              &#8226; An item number nobody could explain<br>
               &#8226; "URGENT" escalation culture in Finance<br>
-              &#8226; Acquiring company flooding access requests<br>
-              &#8226; Lot traceability questions (FDA compliance)<br>
+              &#8226; 257 access requests<br>
               <span style="color:var(--critical);font-weight:600">Status: Organization under stress</span>
             </div>
           </div>
@@ -2046,19 +2006,19 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
     </div>
   </div>
 
-  <!-- ═══════════ CASE 3: Hardware Co — Full ERP Forensics ═══════════ -->
+  <!-- ═══════════ CASE 3: Hardware manufacturer, ERP data review ═══════════ -->
   <div class="section">
-    <div class="section-title">Case 3 — Connected Hardware Manufacturer: High-Growth ERP Forensics</div>
+    <div class="section-title">Case 3 — Hardware Manufacturer: Reading the Fields Next to the Status</div>
     <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)">
 
       <div style="padding:20px 24px;background:linear-gradient(135deg,#1B4332,#2D6A4F);color:white">
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:0.6;margin-bottom:4px">Engagement: ERP Migration Assessment + ITGC Audit + International Expansion (multi-year engagement)</div>
-        <div style="font-size:18px;font-weight:700">3M+ ERP records forensically analyzed — credit hold overrides, 28.6% return rate, SOD violations, approval chain complexity</div>
-        <div style="font-size:12px;opacity:0.7;margin-top:4px">High-growth hardware manufacturer during rapid scaling. Legacy ERP → enterprise ERP migration. Structured transaction data + ITGC audit findings + process documentation.</div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:0.6;margin-bottom:4px">Engagement: ERP Data Review</div>
+        <div style="font-size:18px;font-weight:700">The orders said shipped. Another field said the customer was on credit hold</div>
+        <div style="font-size:12px;opacity:0.7;margin-top:4px">A fast-growing hardware manufacturer. 3M+ rows exported from its ERP.</div>
       </div>
 
       <!-- Scale metrics -->
-      <div style="display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--border)">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)">
         <div style="padding:14px;text-align:center;border-right:1px solid var(--border)">
           <div style="font-size:20px;font-weight:800;font-family:var(--mono)">3M+</div>
           <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">CSV Rows</div>
@@ -2069,107 +2029,63 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
         </div>
         <div style="padding:14px;text-align:center;border-right:1px solid var(--border)">
           <div style="font-size:20px;font-weight:800;font-family:var(--mono)">97K</div>
-          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">RMA Returns</div>
-        </div>
-        <div style="padding:14px;text-align:center;border-right:1px solid var(--border)">
-          <div style="font-size:20px;font-weight:800;font-family:var(--mono)">43K</div>
-          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Vendors</div>
-        </div>
-        <div style="padding:14px;text-align:center;border-right:1px solid var(--border)">
-          <div style="font-size:20px;font-weight:800;font-family:var(--mono)">10K</div>
-          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Customers</div>
+          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Return Line Items</div>
         </div>
         <div style="padding:14px;text-align:center">
-          <div style="font-size:20px;font-weight:800;font-family:var(--mono);color:var(--critical)">28.6%</div>
-          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">RMA Rate</div>
+          <div style="font-size:20px;font-weight:800;font-family:var(--mono)">7,610</div>
+          <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Customer Deductions</div>
         </div>
       </div>
 
       <div style="padding:20px">
 
-        <!-- Data sources grid -->
-        <div style="font-size:12px;font-weight:700;margin-bottom:12px">Data Sources Analyzed</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px">
-          <div style="padding:10px;background:#EEF6F0;border:1px solid #C8E6C9;border-radius:6px;font-size:11px;text-align:center">
-            <strong>Master Data</strong><br>
-            <span style="font-family:var(--mono)">10K customers, 43K vendors<br>8.7K fixed assets, 5K contacts</span>
-          </div>
-          <div style="padding:10px;background:#E8F4FD;border:1px solid #B4D6F0;border-radius:6px;font-size:11px;text-align:center">
-            <strong>Transaction Data</strong><br>
-            <span style="font-family:var(--mono)">102K sales orders, 1M+ EDI lines<br>97K RMAs, 164K credit memos</span>
-          </div>
-          <div style="padding:10px;background:#F3E8FF;border:1px solid #D4B4F0;border-radius:6px;font-size:11px;text-align:center">
-            <strong>Governance / Text</strong><br>
-            <span style="font-family:var(--mono)">ITGC audit, SOD analysis<br>7.6K deductions, PES call notes</span>
-          </div>
-        </div>
-
-        <!-- Forensic findings -->
-        <div style="font-size:12px;font-weight:700;margin-bottom:12px">Forensic Findings — What the Data Revealed</div>
+        <!-- Findings -->
+        <div style="font-size:12px;font-weight:700;margin-bottom:12px">What the Fields Next to the Status Showed</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
 
-          <div style="padding:14px;background:var(--critical-bg);border-radius:6px;border-left:3px solid var(--critical)">
-            <div style="font-size:11px;font-family:var(--mono);color:var(--critical);margin-bottom:6px">ITGC VIOLATIONS (Deloitte Audit)</div>
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px">7 users with Administrator role. Terminated employee still active.</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">153 active users, 40 unique roles. SOD violations at both role and user level. 4 generic shared accounts. No formalized change management policy. Admin access to both dev and prod environments. No post-implementation review process. Critical gaps for a publicly traded company.</div>
-            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Deloitte SOD Role Definition Analysis</div>
-          </div>
-
           <div style="padding:14px;background:var(--high-bg);border-radius:6px;border-left:3px solid var(--high)">
-            <div style="font-size:11px;font-family:var(--mono);color:var(--high);margin-bottom:6px">CREDIT HOLD OVERRIDES</div>
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Sales orders shipped despite "Customer On Credit Hold" flag</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Sales order headers contain both "Customer On Credit Hold" and "Shipment Hold Released by Finance" fields. Cross-referencing reveals orders where credit holds were manually overridden — Finance releasing shipments to customers already flagged for credit risk. The structured status says "shipped." The override field tells you it shouldn't have been.</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--high);margin-bottom:6px">CREDIT HOLDS</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Orders shipped after finance released a credit hold</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">The sales order header carries both a "Customer On Credit Hold" flag and a "Shipment Hold Released by Finance" field. A release can be the right decision. Neither field says why it was made.</div>
             <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Sales Order Header — 102K records</div>
           </div>
 
           <div style="padding:14px;background:var(--medium-bg);border-radius:6px;border-left:3px solid var(--medium)">
-            <div style="font-size:11px;font-family:var(--mono);color:var(--medium);margin-bottom:6px">RETURN RATE ANOMALY</div>
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px">28.62% of customer accounts had return events — only 67.5% on-time delivery</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Forensic case analysis of 1,090 customer accounts: 312 had at least one RMA event (28.62%). 97K total RMA line items in the extract across 6 types: Open Box, Closed Box, Destroyed in Field, Stock Rotation, Warranty, Error Shipment. Transaction data shows the returns; memo fields and reason codes hint at systemic quality or logistics failures the structured data can't explain.</div>
-            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Case Outcome Analysis (1,090 accounts, 21,099 events) + RMA Extract (97K line items)</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--medium);margin-bottom:6px">RETURNS</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">A type for every return, a cause for none</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">The return line items fall into six types: Open Box, Closed Box, Destroyed in Field, Stock Rotation, Warranty, Error Shipment. 312 of the 1,090 customer accounts reviewed (28.6%) had at least one return. That is a share of accounts, not a return rate.</div>
+            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Return Extract — 97K line items; 1,090 accounts reviewed</div>
           </div>
 
-          <div style="padding:14px;background:#E8F4FD;border-radius:6px;border-left:3px solid var(--sf-blue)">
-            <div style="font-size:11px;font-family:var(--mono);color:var(--sf-blue);margin-bottom:6px">APPROVAL CHAIN COMPLEXITY</div>
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px">7,610 customer deductions with multi-approver routing and rerouting</div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Marketing deductions (MDF) routed through "Next Approver" and "Set Rerouted Next Approver" chains. Multiple email notification flags. Deductions linked to DFI invoices, credit memos, and proof-of-performance documents. The approval chain is so complex that the rerouting field exists specifically because the normal chain fails regularly.</div>
-            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Customer Deductions — 7,610 records, 50+ columns</div>
+          <div style="grid-column:1/-1;padding:14px;background:#E8F4FD;border-radius:6px;border-left:3px solid var(--sf-blue)">
+            <div style="font-size:11px;font-family:var(--mono);color:var(--sf-blue);margin-bottom:6px">APPROVAL ROUTING</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">7,610 customer deductions with a field for rerouting</div>
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">Deductions went through "Next Approver" and "Set Rerouted Next Approver" fields. A field for rerouting suggests that the normal route often did not work.</div>
+            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text-muted)">Source: Customer Deductions — 7,610 records</div>
           </div>
 
         </div>
 
-        <!-- Structured vs Unstructured -->
-        <div style="display:grid;grid-template-columns:1fr 48px 1fr;margin-bottom:16px">
+        <!-- Structured vs what was next to it -->
+        <div style="display:grid;grid-template-columns:1fr 48px 1fr">
           <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px 0 0 8px;padding:16px">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px">Structured ERP Data Says</div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px">The Status Fields Say</div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
               &#8226; 102K sales orders processed<br>
-              &#8226; 97K returns authorized<br>
-              &#8226; 43K vendors in master data<br>
-              &#8226; 153 active users, roles assigned<br>
               &#8226; Orders shipped, invoiced, cleared<br>
-              &#8226; International entities operational<br>
-              <span style="color:var(--low);font-weight:600">Status: ERP Functioning</span>
+              &#8226; Returns booked<br>
+              &#8226; Deductions approved<br>
             </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:center;background:var(--sf-nav);color:white;font-size:11px;font-weight:800">vs</div>
           <div style="background:var(--critical-bg);border:1px solid #E8A8A5;border-radius:0 8px 8px 0;padding:16px">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8B1A15;margin-bottom:10px">Governance + Text Layer Reveals</div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8B1A15;margin-bottom:10px">What They Leave Open</div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
-              &#8226; Credit holds overridden to ship anyway<br>
-              &#8226; 28.6% returns — systemic product/logistics issue<br>
-              &#8226; 7 users with admin (SOX risk, public co.)<br>
-              &#8226; Terminated employee still accessing system<br>
-              &#8226; Approval chains so broken a "reroute" field exists<br>
-              &#8226; 144K PO changes — constant purchasing churn<br>
-              <span style="color:var(--critical);font-weight:600">Status: Controls Gap, SOX Exposure</span>
+              &#8226; Why finance released the credit hold<br>
+              &#8226; What caused the returns<br>
+              &#8226; Why approvals had to be rerouted<br>
             </div>
           </div>
-        </div>
-
-        <!-- Engagement scope -->
-        <div style="padding:12px;background:var(--bg);border-radius:6px;font-size:11px;color:var(--text-secondary);line-height:1.6">
-          <strong>Engagement scope:</strong> Multi-year consulting engagement spanning ERP vendor selection, enterprise ERP migration assessment, ITGC audit (Big Four SOD analysis), international tax restructuring (European entity), regional expansion (APAC), and PCI/SOX compliance programs. Data sources: legacy ERP production extracts, audit firm findings, change management logs, 24+ project status call notes, SOW/FRD documentation. All company names, customer IDs, employee names, and identifying details anonymized.
         </div>
 
       </div>
@@ -2181,7 +2097,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); -web
     <div class="section-title">The Pattern Across All Three Cases</div>
     <div style="background:var(--sf-nav);border-radius:var(--radius);padding:24px 28px;color:white;box-shadow:var(--shadow-md)">
       <div style="font-size:14px;line-height:1.8;opacity:0.9">
-        <strong>Case 1</strong> (license audit): Structured user data hides $103K in waste — login timestamps and role assignments alone told the story. <strong>Case 2</strong> (acquisition tickets): When structured data looks normal, 2,525 help desk tickets reveal an organization under stress — workarounds, data trust issues, and IT drowning in access requests. <strong>Case 3</strong> (high-growth ERP): 3 million rows of clean-looking transaction data mask credit hold overrides, a 28.6% return rate, SOD violations in a rapidly scaling company, and approval chains so dysfunctional that a "reroute approver" field was built into the system. In every case, the structured data said "operational." The unstructured layer — tickets, audit findings, override fields, memo text — told the real story.
+        <strong>Case 1</strong> (license audit): the user list looked clean, and login timestamps showed $103K in waste. <strong>Case 2</strong> (help desk tickets): the transactions looked normal, and 2,525 tickets showed workarounds and data nobody trusted. <strong>Case 3</strong> (ERP data review): the orders said shipped, and the fields next to them showed released credit holds, returns without a cause and rerouted approvals. In every case the status said what happened. The reason was somewhere else.
       </div>
     </div>
   </div>

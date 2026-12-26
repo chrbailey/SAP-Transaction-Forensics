@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Handoff packet:** `verify-extractions.sh` now compares the replay hashes with the manifest of a second extraction, and fails when one differs or is missing. Before, it only printed them.
 - **Pattern engine:** add the missing `click` requirement, without which the command line does not start.
 - **Intake form demo:** ask for a model ID instead of using a retired model, and say when the built-in engine answered because the API call failed.
+- **Case studies:** correct the return figure. 28.6% is the share of reviewed customer accounts with at least one return, not a return rate. Shorten cases 2 and 3 to what the exports and tickets show, and stop saying that each finding has a detector.
+- **BPI 2019 analysis:** remove counts that contradicted each other or could not be confirmed, and stop calling every payment block a problem.
+- **Demo page:** show the case cards and the conflict details below each other on a phone. Two of the three case cards were cut off.
 
 ### Removed
 
