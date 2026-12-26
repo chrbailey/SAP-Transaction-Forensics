@@ -472,9 +472,12 @@ async function analyzeCase(
       if (issued) reportIfBefore(issued, delivery);
     }
     for (const invoice of invoices) {
-      const billed = [...new Set(invoice.deliveries)].flatMap(n => goodsIssues.get(n) ?? []);
-      const early = billed.find(issued => happenedBefore(invoice, issued));
-      if (early) reportIfBefore(invoice, early);
+      // The goods issue has no time and can be missing, so the delivery itself counts too
+      const earlier = deliveries
+        .filter(delivery => invoice.deliveries.includes(delivery.number))
+        .flatMap(delivery => [goodsIssues.get(delivery.number) ?? [], delivery].flat());
+      const skipped = earlier.find(step => happenedBefore(invoice, step));
+      if (skipped) reportIfBefore(invoice, skipped);
     }
 
     // Check 3: Repeated activities (potential rework)

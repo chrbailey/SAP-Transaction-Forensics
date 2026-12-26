@@ -523,6 +523,19 @@ describe('executeCheckConformance on sales orders', () => {
     ]);
   });
 
+  it('reports an invoice made before its delivery, whatever the goods issue shows', async () => {
+    const hourEarlier = { ...invoice, date: delivery.date, time: '08:30:00' };
+    const dayEarlier = { ...invoice, date: '2024-04-20' };
+
+    expect(await check(source([order, delivery, hourEarlier], { '80': delivery.date }))).toEqual([
+      'wrong_order:invoice_created',
+    ]);
+    expect(await check(source([order, delivery, dayEarlier]))).toEqual([
+      'missing_activity:goods_issued',
+      'wrong_order:invoice_created',
+    ]);
+  });
+
   it('reports a delivery made before the order', async () => {
     const early = { ...delivery, date: '2024-04-19' };
 
