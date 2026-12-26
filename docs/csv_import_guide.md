@@ -14,7 +14,7 @@ CSV mode allows you to:
 
 ## Quick Start
 
-1. Export VBAK and VBAP tables from SE16N to CSV
+1. Export the VBAK and VBAP tables from SE16N, and the order texts, to CSV
 2. Place CSV files in a directory
 3. Run the pattern engine with `--csv-mode`:
 
@@ -28,7 +28,7 @@ python -m src.main run --input-dir ./csv_exports --output-dir ./output --csv-mod
 |------|-----------|-------------|----------|
 | `VBAK.csv` | VBAK | Sales Order Headers | **Yes** |
 | `VBAP.csv` | VBAP | Sales Order Items | **Yes** |
-| `texts.csv` or `STXH.csv` | STXH/STXL | Document Texts | No |
+| `texts.csv` or `STXH.csv` | STXH/STXL | Document Texts | **Yes**, to find patterns |
 | `VBFA.csv` | VBFA | Document Flow | No |
 
 ### Alternative File Names
@@ -96,7 +96,10 @@ Table: VBAP
 - NETWR - Net Value
 - PSTYV - Item Category
 
-### Step 3: Export Texts (Optional)
+### Step 3: Export Texts
+
+Patterns are found in the order texts, so a run stops if no order has one. Orders without
+a text stay in the averages, but no pattern includes them, and the run says how many there are.
 
 Document texts are stored in cluster tables STXH/STXL, which cannot be exported directly via SE16N.
 
@@ -121,10 +124,6 @@ CALL FUNCTION 'READ_TEXT'
 **Option B: Export via custom query**
 
 Request IT to create a query joining STXH with text extraction.
-
-**Option C: Skip text export**
-
-If no text file is provided, the pattern engine generates synthetic texts based on order characteristics (order type, value, sales org). This still allows pattern discovery but with generated rather than actual text content.
 
 ### Step 4: Export VBFA (Optional)
 
@@ -251,7 +250,7 @@ python -m src.main --seed 12345 run \
 from src.ingest.csv_loader import load_csv_directory
 
 # Load all CSV files from directory
-documents = load_csv_directory('./csv_exports', random_seed=42)
+documents = load_csv_directory('./csv_exports')
 
 # Use with pipeline
 for doc in documents:
@@ -264,7 +263,7 @@ for doc in documents:
 ```python
 from src.ingest.csv_loader import CSVLoader
 
-loader = CSVLoader(random_seed=42)
+loader = CSVLoader()
 
 result = loader.load_from_csv(
     vbak_csv='./exports/orders_2024.csv',
@@ -367,34 +366,6 @@ For files with millions of rows, consider:
 
 ---
 
-## Synthetic Text Generation
-
-When no text CSV is provided, the pattern engine generates synthetic document texts based on order characteristics:
-
-### Text Patterns
-
-| Characteristic | Generated Text Examples |
-|----------------|------------------------|
-| High value (>$100K) | "High-value order - requires manager approval" |
-| Rush order (SO type) | "Rush order - expedite processing" |
-| European sales org | "European region order" |
-| Multi-item (>5 items) | "Multi-line order with N items" |
-| Return order (RE type) | "Return Order processing" |
-
-### Seed Control
-
-The random seed controls synthetic text generation:
-
-```bash
-# Same seed = same synthetic texts
-python -m src.main --seed 42 run --input-dir ./csv --output-dir ./out --csv-mode
-
-# Different seed = different text variations
-python -m src.main --seed 123 run --input-dir ./csv --output-dir ./out --csv-mode
-```
-
----
-
 ## Field Reference
 
 ### VBAK Fields
@@ -402,7 +373,7 @@ python -m src.main --seed 123 run --input-dir ./csv --output-dir ./out --csv-mod
 | SAP Field | Description | Used For |
 |-----------|-------------|----------|
 | VBELN | Document Number | Primary key |
-| AUART | Order Type | Text generation, analysis |
+| AUART | Order Type | Analysis |
 | VKORG | Sales Organization | Segmentation |
 | ERDAT | Created Date | Timing analysis |
 | NETWR | Net Value | Value-based patterns |

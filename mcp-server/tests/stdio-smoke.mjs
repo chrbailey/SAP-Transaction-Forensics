@@ -41,6 +41,26 @@ test('project MCP config serves bundled synthetic data over clean stdio', { time
     assert.equal(validation.code, 'VALIDATION_ERROR');
     assert.deepEqual(validation.issues[0].path, ['vbeln']);
 
+    const call = async (name, args) => {
+      const reply = await client.callTool({ name, arguments: args });
+      return { isError: !!reply.isError, body: JSON.parse(reply.content[0].text) };
+    };
+    const wide = { pattern: 'delivery', date_from: '2024-01-01', date_to: '2024-12-31', limit: 5 };
+    const held = await call('search_doc_text', wide);
+    assert.equal(held.body.held, true);
+
+    const approval = { hold_id: held.body.hold_id, approved_by: 'reviewer' };
+    const approved = await call('ps_approve_hold', approval);
+    assert.equal(approved.isError, false);
+    assert.equal(approved.body.allowed, true);
+    assert.equal(approved.body.result.length, 5);
+    assert.ok(approved.body.result.every(hit => hit.dates.created.startsWith('2024')));
+
+    const twice = await call('ps_approve_hold', approval);
+    assert.equal(twice.isError, true);
+    assert.match(twice.body.message, /no pending hold/i);
+    assert.equal((await call('search_doc_text', wide)).body.held, true);
+
     const halted = await client.callTool({
       name: 'ps_halt_agent',
       arguments: { agent_id: 'stdio-smoke-test', reason: 'test process only' },

@@ -298,10 +298,7 @@ export class HandoffPacketGenerator {
     if (packet.config.includeReproduction) {
       files.set('reproduction/README.md', this.renderReproductionReadme(packet));
       files.set('reproduction/extraction-manifest.json', JSON.stringify(packet.manifest, null, 2));
-      files.set(
-        'reproduction/verify-extractions.sh',
-        this.renderVerificationScript(packet.manifest)
-      );
+      files.set('reproduction/verify-extractions.sh', this.renderVerificationScript());
     }
 
     // metadata/
@@ -706,47 +703,68 @@ export class HandoffPacketGenerator {
     lines.push(
       '- `extraction-manifest.json` — Complete manifest of all extractions with query hashes'
     );
-    lines.push('- `verify-extractions.sh` — Script to verify extraction replay hashes');
+    lines.push(
+      '- `verify-extractions.sh` — Compares the manifest with that of a second extraction (needs Python 3)'
+    );
     lines.push('');
     lines.push('## Steps');
     lines.push('');
     lines.push('1. Review `extraction-manifest.json` for the list of extraction paths');
     lines.push('2. Re-execute each extraction using the documented parameters');
-    lines.push('3. Compare the resulting replay hashes with those in the manifest');
-    lines.push('4. Run `verify-extractions.sh` to automate hash comparison');
+    lines.push('3. Save the manifest of your own run as a JSON file');
+    lines.push('4. Run `bash verify-extractions.sh <your manifest>` to compare the replay hashes');
     lines.push('');
 
     return lines.join('\n');
   }
 
-  private renderVerificationScript(manifest: ExtractionManifest): string {
-    const lines: string[] = [];
+  private renderVerificationScript(): string {
+    return `#!/usr/bin/env bash
+# Compares the replay hashes in extraction-manifest.json with those of a second extraction.
+# Usage: verify-extractions.sh <manifest of your own extraction>
+# Exit code: 0 all the same, 1 something differs or is missing, 2 nothing was compared
+set -euo pipefail
 
-    lines.push('#!/usr/bin/env bash');
-    lines.push('# Extraction Verification Script');
-    lines.push(`# Engagement: ${manifest.engagementId}`);
-    lines.push(`# Generated: ${manifest.generatedAt}`);
-    lines.push(`# Total extractions: ${manifest.totalExtractions}`);
-    lines.push('');
-    lines.push('set -euo pipefail');
-    lines.push('');
-    lines.push('MANIFEST="$(dirname "$0")/extraction-manifest.json"');
-    lines.push('');
-    lines.push('echo "Verifying extraction hashes..."');
-    lines.push(`echo "Expected extractions: ${manifest.totalExtractions}"`);
-    lines.push('');
+if [ $# -ne 1 ]; then
+  echo "Nothing was compared. Run the extractions again, then pass the manifest of that run:" >&2
+  echo "  $0 <your-extraction-manifest.json>" >&2
+  exit 2
+fi
 
-    for (const entry of manifest.entries) {
-      lines.push(`# ${entry.extractionPathId} v${entry.extractionPathVersion}`);
-      lines.push(
-        `echo "Checking ${entry.extractionPathId}... expected replay hash: ${entry.replayHash}"`
-      );
-    }
+python3 - "$(dirname "$0")/extraction-manifest.json" "$1" <<'PY'
+import json
+import sys
 
-    lines.push('');
-    lines.push('echo "Verification complete."');
 
-    return lines.join('\n');
+def hashes(path):
+    with open(path, encoding="utf-8") as f:
+        entries = json.load(f)["entries"]
+    found = {}
+    for e in entries:
+        found.setdefault((e["extractionPathId"], e["queryHash"]), set()).add(e["replayHash"])
+    return found
+
+
+try:
+    expected, actual = hashes(sys.argv[1]), hashes(sys.argv[2])
+except (OSError, ValueError, KeyError, TypeError) as error:
+    print(f"Nothing was compared. Cannot read a manifest: {error!r}", file=sys.stderr)
+    sys.exit(2)
+if not expected:
+    print("Nothing was compared. The manifest lists no extractions.", file=sys.stderr)
+    sys.exit(2)
+
+bad = 0
+for key, wanted in expected.items():
+    found = actual.get(key)
+    state = "same" if found == wanted else "MISSING" if found is None else "DIFFERENT"
+    bad += state != "same"
+    print(f"{state:<10} {key[0]}")
+
+print(f"{bad} of {len(expected)} extractions differ or are missing")
+sys.exit(1 if bad else 0)
+PY
+`;
   }
 
   // -------------------------------------------------------------------------

@@ -6,11 +6,15 @@ by loading data from SE16N CSV exports.
 """
 
 import csv
+import json
 import pytest
 import tempfile
 from pathlib import Path
 from datetime import datetime
 
+from click.testing import CliRunner
+
+from src.main import cli
 from src.ingest.csv_loader import (
     CSVLoader,
     convert_csv_to_orders,
@@ -152,26 +156,18 @@ class TestCSVLoader:
         doc3 = next(d for d in result.documents if d['doc_key'] == '0000000003')
         assert len(doc3['order']['items']) == 1
 
-    def test_synthetic_text_generation(self, csv_dir):
-        """Test synthetic text generation when no text file provided."""
-        loader = CSVLoader(random_seed=42)
-        result = loader.load_from_csv(
+    def test_orders_without_a_text_stay_empty(self, csv_dir):
+        """An order with no text in the export must not get an invented one."""
+        result = CSVLoader().load_from_csv(
             vbak_csv=csv_dir / 'VBAK.csv',
             vbap_csv=csv_dir / 'VBAP.csv',
-            text_csv=None,  # No text file
+            text_csv=None,
         )
 
         assert result.success
-
-        # All documents should have some text
-        for doc in result.documents:
-            assert doc['consolidated_text']
-            assert len(doc['consolidated_text']) > 0
-
-        # Rush order (SO) should have rush-related text
-        doc_so = next(d for d in result.documents if d['order']['auart'] == 'SO')
-        # Synthetic text should mention order type
-        assert 'order' in doc_so['consolidated_text'].lower()
+        assert [d['consolidated_text'] for d in result.documents] == [''] * len(result.documents)
+        assert all(d['order']['header_texts'] == [] for d in result.documents)
+        assert result.stats['orders_without_text'] == len(result.documents)
 
     def test_date_parsing(self, csv_dir):
         """Test various date format parsing."""
@@ -448,44 +444,53 @@ class TestEdgeCases:
         assert loader._clean_value('1.234,56') > 1000
         assert loader._clean_value('1,234.56') > 1000
 
-    def test_reproducible_text_generation(self):
-        """Test that synthetic text generation is reproducible with same seed."""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmppath = Path(tmpdir)
 
-            # Create minimal test files
-            with open(tmppath / 'VBAK.csv', 'w', newline='') as f:
-                writer = csv.writer(f)
-                writer.writerow(['VBELN', 'AUART', 'ERDAT', 'NETWR', 'KUNNR'])
-                writer.writerow(['0001', 'OR', '2024-01-15', '100000', 'C001'])
+class TestRunWithoutTexts:
+    """The report describes patterns in order texts, so it must say when texts are missing."""
 
-            with open(tmppath / 'VBAP.csv', 'w', newline='') as f:
-                writer = csv.writer(f)
-                writer.writerow(['VBELN', 'POSNR', 'MATNR'])
-                writer.writerow(['0001', '10', 'MAT1'])
+    @staticmethod
+    def _export(folder, orders, texts):
+        with open(folder / 'VBAK.csv', 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['VBELN', 'AUART', 'ERDAT', 'NETWR', 'KUNNR', 'VKORG'])
+            for number in orders:
+                writer.writerow([number, 'OR', '2024-01-15', '250000', 'C001', '1000'])
+        with open(folder / 'VBAP.csv', 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['VBELN', 'POSNR', 'MATNR'])
+            for number in orders:
+                writer.writerow([number, '10', 'MAT1'])
+        with open(folder / 'texts.csv', 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['TDNAME', 'TDLINE'])
+            writer.writerows(texts)
 
-            # Load twice with same seed
-            loader1 = CSVLoader(random_seed=42)
-            result1 = loader1.load_from_csv(
-                vbak_csv=tmppath / 'VBAK.csv',
-                vbap_csv=tmppath / 'VBAP.csv',
-            )
+    @staticmethod
+    def _run(folder):
+        return CliRunner().invoke(
+            cli, ['run', '--csv-mode', '--input-dir', str(folder), '--output-dir', str(folder / 'out')]
+        )
 
-            loader2 = CSVLoader(random_seed=42)
-            result2 = loader2.load_from_csv(
-                vbak_csv=tmppath / 'VBAK.csv',
-                vbap_csv=tmppath / 'VBAP.csv',
-            )
+    def test_patterns_come_only_from_real_texts(self, tmp_path):
+        orders = [f'{n:010d}' for n in range(1, 41)]
+        real = ['zebra pallet labels missing', 'zebra credit block released']
+        self._export(tmp_path, orders, [[n, real[i % 2]] for i, n in enumerate(orders[:20])])
 
-            # Should produce same text
-            assert result1.documents[0]['consolidated_text'] == result2.documents[0]['consolidated_text']
+        result = self._run(tmp_path)
 
-            # Different seed should produce different text
-            loader3 = CSVLoader(random_seed=123)
-            result3 = loader3.load_from_csv(
-                vbak_csv=tmppath / 'VBAK.csv',
-                vbap_csv=tmppath / 'VBAP.csv',
-            )
+        assert result.exit_code == 0, result.output
+        assert '20 of 40 orders have no text' in result.output
+        cards = json.loads((tmp_path / 'out' / 'pattern_cards.json').read_text())['cards']
+        assert cards
+        found = {key for card in cards for key in card['evidence']['doc_keys']}
+        assert found <= set(orders[:20])
 
-            # May or may not be different depending on patterns, but test passes
-            assert result3.success
+    def test_stops_when_no_order_has_a_text(self, tmp_path):
+        texts = [['999', 'belongs to no order'], ['0000000001', '   ']]
+        self._export(tmp_path, ['0000000001', '0000000002'], texts)
+
+        result = self._run(tmp_path)
+
+        assert result.exit_code == 1
+        assert 'None of the 2 orders has a text' in result.output
+        assert not (tmp_path / 'out' / 'pattern_cards.json').exists()

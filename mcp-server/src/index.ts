@@ -133,7 +133,7 @@ const governanceTools = [
   },
   {
     name: 'ps_approve_hold',
-    description: 'Approve a held operation for execution',
+    description: 'Approve a held operation, run it once and return its result',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -209,6 +209,36 @@ const governanceTools = [
 ];
 
 /**
+ * Approve a held request and run it. One approval runs the request once: the same
+ * request made again is held again.
+ */
+async function approveAndRun(
+  adapter: IDataAdapter,
+  args: Record<string, unknown>
+): Promise<{ body: unknown; isError: boolean }> {
+  const holdId = args['hold_id'] as string;
+  const modifiedParams = args['modified_params'] as Record<string, unknown> | undefined;
+  const hold = gatekeeper.listHolds().find(h => h.holdId === holdId);
+  const approval =
+    hold && gatekeeper.approveHold(holdId, args['approved_by'] as string, modifiedParams);
+
+  if (!hold || !approval) {
+    return {
+      body: {
+        error: 'Hold Not Found',
+        code: 'HOLD_NOT_FOUND',
+        message: `No pending hold with ID ${holdId}. It may have expired or been decided already.`,
+      },
+      isError: true,
+    };
+  }
+  if (!approval.allowed) return { body: approval, isError: true };
+
+  const result = await executeTool(hold.tool, adapter, modifiedParams ?? hold.params);
+  return { body: { ...approval, result }, isError: false };
+}
+
+/**
  * Execute a governance tool
  */
 function executeGovernanceTool(name: string, args: Record<string, unknown>): unknown {
@@ -223,13 +253,6 @@ function executeGovernanceTool(name: string, args: Record<string, unknown>): unk
 
     case 'ps_list_holds':
       return gatekeeper.listHolds();
-
-    case 'ps_approve_hold':
-      return gatekeeper.approveHold(
-        args['hold_id'] as string,
-        args['approved_by'] as string,
-        args['modified_params'] as Record<string, unknown> | undefined
-      );
 
     case 'ps_reject_hold':
       return gatekeeper.rejectHold(
@@ -277,6 +300,14 @@ function setupHandlers(server: Server, adapter: IDataAdapter): void {
     const { name, arguments: args } = request.params;
 
     try {
+      if (name === 'ps_approve_hold') {
+        const { body, isError } = await approveAndRun(adapter, args || {});
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(body, null, 2) }],
+          ...(isError ? { isError } : {}),
+        };
+      }
+
       // Check if this is a governance tool
       if (name.startsWith('ps_')) {
         const result = executeGovernanceTool(name, args || {});
