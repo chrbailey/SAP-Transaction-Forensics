@@ -160,9 +160,9 @@ lives in one place.
 |---|---|---|---|
 | **Overview** | Architecture + thesis | — | Structured-vs-unstructured gap analysis |
 | **CRM Pipeline** | Kaggle CRM Sales Opportunities | 8,800 opportunities | Win rates, velocity, quarter-end compression |
-| **BPI Challenge** | BPI Challenge 2019 (4TU.ResearchData) | 251,734 POs · 1.6M events | 57K payment blocks, resource concentration |
+| **BPI Challenge** | BPI Challenge 2019 (4TU.ResearchData) | 251,734 POs · 1.6M events | 57K payment block removals, resource concentration |
 | **IDES Compliance** | SAP IDES demo system | 3,132 cases (O2C + P2P) | **7 compliance violations** in SAP's own reference data |
-| **Client Cases** | 3 anonymized engagements | 3M+ ERP records | $103K savings, credit-hold overrides, SOD violations |
+| **Client Cases** | 3 anonymized engagements | 3M+ ERP rows | $103K savings, released credit holds, planned workarounds |
 | **NLP Patterns** | Salesforce/HERB (HuggingFace) | 37,064 documents | 11 communication clusters, approval bottlenecks |
 
 The NLP pipeline behind the last tab lives in **[`herb-nlp/`](herb-nlp/)**
@@ -176,12 +176,12 @@ are actual. Full write-ups in **[docs/CASE_STUDIES.md](docs/CASE_STUDIES.md)**.
 | Engagement | What structured data showed | What the text/forensics revealed | Result |
 |---|---|---|---|
 | **Healthcare — NetSuite license audit** (289 users) | A clean user list | 8 dormant full-access licenses, ~53 departed employees still licensed, 4 "approve-only" users | **$103,896/yr** savings · 14.4× ROI · 0.8-mo payback |
-| **MedTech — ticket forensics during acquisition** (2,525 tickets) | Normal operations | Dummy MRP transactions, mutating item numbers, "URGENT" escalation culture, 257 access-request tickets | Organizational stress invisible in the ERP, surfaced from text |
-| **Connected hardware — high-growth ERP + ITGC** (3M+ records) | Orders shipped, invoiced, cleared | Credit holds overridden to ship anyway, **28.6%** account return rate, 7 admin users (one terminated), broken approval chains | SOX-relevant control gaps documented with evidence |
+| **Manufacturer — help-desk ticket review** (2,525 tickets) | Normal operations | A plan for dummy MRP transactions, an item number nobody could explain, routine work marked "URGENT", 257 access requests | Pressure that the ERP did not show, found in ticket text |
+| **Hardware manufacturer — ERP data review** (3M+ rows) | Orders shipped, invoiced, cleared | Orders shipped after finance released a credit hold, 97K return lines with a type but no cause, 7,610 deductions with a field for rerouted approvals | The status fields said what happened. The reasons were somewhere else |
 
-Each maps to a detector class in this repo (segregation-of-duties, policy override,
-temporal impossibility, reality-gap). The synthetic demo shows the timing-gap check
-on made-up data. It does not recreate these engagements.
+They shaped the kinds of conflict this repo describes, such as policy override and
+reality gap. The synthetic demo shows the timing-gap check on made-up data. It does
+not recreate these engagements.
 
 ## What This Is Not
 

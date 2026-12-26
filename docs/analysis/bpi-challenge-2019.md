@@ -6,6 +6,12 @@
 > License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 > Citation: van Dongen, B.F. (2019). BPI Challenge 2019. 4TU.ResearchData. https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1
 
+> **Corrected December 2026.** An earlier version listed counts for SRM steps, price and
+> quantity changes, deleted orders, document types and matching types. Some of them
+> contradicted each other or published analyses of the same log, and the rest could not be
+> confirmed, so they were removed. To count them yourself, download the log and load it in
+> any process mining tool.
+
 ## Executive Summary
 
 This analysis examines the BPI Challenge 2019 dataset, which contains purchase order handling data from a large multinational coatings and paints company's SAP ERP system. The dataset covers the Purchase-to-Pay (P2P) process from January 2018 to January 2019.
@@ -24,7 +30,7 @@ This analysis examines the BPI Challenge 2019 dataset, which contains purchase o
 
 ## 1. Activity Frequency Distribution
 
-The following table shows how often each activity occurs in the process:
+The log has 42 activities. This table shows six of them, not a complete ranking:
 
 | Activity | Count | Percentage |
 |----------|-------|------------|
@@ -33,17 +39,13 @@ The following table shows how often each activity occurs in the process:
 | Record Invoice Receipt | 228,760 | 14.3% |
 | Vendor creates invoice | 219,919 | 13.8% |
 | Clear Invoice | 194,393 | 12.2% |
-| SRM: Created | 74,140 | 4.6% |
-| Change Price | 53,119 | 3.3% |
 | Remove Payment Block | 57,136 | 3.6% |
-| SRM: Complete | 44,963 | 2.8% |
-| SRM: Awaiting Approval | 37,685 | 2.4% |
 
 ### Activity Analysis
 
-The most frequent activities reveal the core P2P process:
+These activities form the core P2P process:
 
-1. **Record Goods Receipt** (314,097 events) - The most common activity, indicating goods being received
+1. **Record Goods Receipt** (314,097 events) - Goods being received. One item can have several
 2. **Create Purchase Order Item** (251,734 events) - Every trace has exactly one (this is the case identifier)
 3. **Record Invoice Receipt** (228,760 events) - Invoice processing
 4. **Vendor creates invoice** (219,919 events) - Invoice receipt from vendors
@@ -66,9 +68,9 @@ Process variants represent the different paths cases take through the process.
 ### Variant Analysis Insights
 
 - **Top 2 variants cover 32%** of all cases - showing the classic "invoice before vs after goods receipt" split
-- **Variant 3** (PO → GR only) represents incomplete cases or ongoing orders
-- **Variant 5** (PO only) shows 2,835 cases that never progressed past creation
-- High variant count indicates significant process variability
+- **Variant 3** (PO → GR only) has no invoice in the log. The order may still have been open when the log ended
+- **Variant 5** (PO only) has 2,835 cases with nothing after creation. They may be cancelled, or too recent to have moved on
+- The other cases follow thousands of different paths
 
 ---
 
@@ -109,42 +111,27 @@ The following shows which resources (users/systems) handle the most events:
 
 ### Resource Analysis
 
-- **25% of events have no assigned resource** - system-automated activities
-- **user_002 handles 10.4%** of all events - potential bottleneck or key processor
+- **25% of events have no user recorded**
+- **user_002 has 10.4%** of all events - worth checking whether one account is a bottleneck
 - **batch_* resources** indicate automated/scheduled processes
 - Workload is concentrated among top 10 resources (60%+ of events)
 
 ---
 
-## 5. Document Types
+## 5. Item Categories (Matching Types)
 
-| Document Type | Count | Percentage |
-|---------------|-------|------------|
-| Standard PO | 152,562 | 60.6% |
-| Framework Order | 62,543 | 24.9% |
-| Consignment | 36,629 | 14.6% |
+The matching type determines how an invoice is checked:
 
----
+- **3-way match, invoice after GR**: the invoice is matched against the PO and the goods receipt
+- **3-way match, invoice before GR**: the invoice may arrive before the goods, and is blocked until the goods receipt is there
+- **2-way match**: the invoice is matched against the PO only
+- **Consignment**: there is no invoice at PO level
 
-## 6. Item Categories (Matching Types)
-
-The matching type determines how invoice verification is performed:
-
-| Category | Count | Percentage |
-|----------|-------|------------|
-| 3-way match, invoice after GR | 164,874 | 65.5% |
-| 3-way match, invoice before GR | 67,583 | 26.9% |
-| 2-way match | 19,277 | 7.7% |
-
-### Matching Type Explanation
-
-- **3-way match, invoice after GR**: Invoice must match PO and goods receipt (most common, most controlled)
-- **3-way match, invoice before GR**: Invoice arrives before goods (requires follow-up verification)
-- **2-way match**: Only PO and invoice comparison needed (for services/non-physical items)
+A removed payment block can therefore be a normal step in this process, not a sign of a problem.
 
 ---
 
-## 7. Main Process Flow: Purchase-to-Pay
+## 6. Main Process Flow: Purchase-to-Pay
 
 Based on the analysis, the typical P2P process flow is:
 
@@ -178,23 +165,20 @@ Based on the analysis, the typical P2P process flow is:
 
 ---
 
-## 8. Patterns and Anomalies
+## 7. Patterns and Anomalies
 
 ### Observed Patterns
 
-1. **High Automation**: Many activities performed by batch/system users
-2. **SRM Integration**: Many orders start in Supplier Relationship Management system
+1. **Automation**: Batch users and events without a user make up a large share of the log
+2. **SRM**: Some orders start in the Supplier Relationship Management system
 3. **Variable Complexity**: Order complexity varies from 1 to 100+ events per case
 
-### Anomalies and Issues Identified
+### Points to Check
 
-| Issue | Count | Impact |
-|-------|-------|--------|
-| Single-event cases (PO only) | 2,835 | Incomplete or cancelled orders |
-| Deleted orders | 5,298 | Cancelled after creation |
-| Quantity changes | 21,449 | Order modifications required |
-| Price changes | 12,423 | Contract/pricing issues |
-| Payment blocks | 57,136 | Required manual intervention |
+| Point | Count | What it can mean |
+|-------|-------|------------------|
+| Cases with only a PO item | 2,835 | Cancelled, or still open when the log ended |
+| Payment block removals (events) | 57,136 | A normal release after the goods receipt, or a problem that someone fixed |
 
 ### Throughput Time Variability
 
@@ -206,15 +190,14 @@ The huge range between minimum and maximum throughput times suggests:
 
 ---
 
-## 9. Recommendations for Process Improvement
+## 8. What to Look at Next
 
-Based on this analysis:
+The log shows where to look, not why something happened:
 
-1. **Reduce Order Changes**: Investigate root causes of frequent price/quantity changes
-2. **Optimize Approval Workflows**: Review approval bottlenecks in SRM
-3. **Improve First-Time-Right**: Reduce need for cancellations and corrections
-4. **Balance Workload**: Ensure even distribution across resources (user_002 overloaded)
-5. **Address Payment Blocks**: 57,136 cases required payment block removal - automate where possible
+1. **Payment blocks**: 57,136 events removed a payment block. Separate the automatic releases from the ones a person made
+2. **Open orders**: check the 2,835 cases that have nothing after creation
+3. **Workload**: check whether user_002 is one person, and what happens when they are away
+4. **Slow cases**: a few cases span years. Check the dates before trusting the average
 
 ---
 
@@ -228,5 +211,5 @@ This analysis was performed using the Transaction Forensics MCP server tools:
 
 ---
 
-*Analysis performed: January 2025*
+*Analysis performed: January 2025. Corrected: December 2026*
 *Dataset: BPI Challenge 2019 (CC BY 4.0)*

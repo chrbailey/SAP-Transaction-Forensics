@@ -180,7 +180,7 @@
   .cross .ctype { font-family: var(--mono); font-size: 12px; font-weight: 700; min-width: 150px; color: var(--high); }
   .cross.medium .ctype { color: var(--medium); }
   .cross .cev { color: var(--muted); font-size: 13px; flex: 1; }
-  .cross .clink { font-family: var(--mono); font-size: 11px; color: var(--dim); text-align: right; }
+  .cross .clink { font-family: var(--mono); font-size: 11px; color: var(--dim); text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
   /* Quarter chart */
   .qbars { display: flex; align-items: flex-end; gap: 8px; height: 220px; padding: 18px; background: var(--surface);
@@ -225,11 +225,15 @@
 
   @media (max-width: 900px) {
     .kpis { grid-template-columns: repeat(3,1fr); }
-    .anom-grid, .xsys { grid-template-columns: 1fr; }
+    .anom-grid, .xsys, .case-grid { grid-template-columns: 1fr; }
     .riskband { grid-template-columns: 1fr; }
     .nav-links a:not(.gh-btn) { display: none; }
   }
-  @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 520px) {
+    .kpis { grid-template-columns: repeat(2,1fr); }
+    .cross { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .cross .clink { text-align: left; }
+  }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -560,22 +564,22 @@
       sev: "medium",
     },
     {
-      tag: "MedTech · Acquisition",
-      title: "Help-desk ticket forensics",
-      headline: "2,525 tickets revealed stress the ERP couldn't show",
+      tag: "Manufacturer · NetSuite",
+      title: "Help-desk ticket review",
+      headline: "2,525 tickets showed pressure the ERP couldn't show",
       roi: "38% uncategorized",
-      stats: [["2,525","Tickets"],["3,992","ERP users"],["257","Access reqs"],["38%","Uncategorized"]],
-      body: "A diagnostics manufacturer acquired by a Fortune 500. Transaction data showed normal operations. The tickets showed dummy transactions fabricated for MRP, item numbers mutating unexplainably, and an \"URGENT\" escalation culture during acquisition chaos.",
+      stats: [["2,525","Tickets"],["11","Categories"],["257","Access reqs"],["38%","Uncategorized"]],
+      body: "Transaction data showed normal operations. The tickets showed a plan for dummy MRP transactions, an item number nobody could explain, and routine vendor payments marked \"URGENT.\"",
       sev: "high",
     },
     {
-      tag: "Hardware · Public co.",
-      title: "High-growth ERP + ITGC forensics",
-      headline: "Credit holds overridden · 28.6% return rate · SOX-risk admin access",
-      roi: "3M+ records",
-      stats: [["3M+","CSV rows"],["102K","Sales orders"],["28.6%","RMA rate"],["7","Admin users"]],
-      body: "Across 3M+ ERP records: sales orders shipped despite \"Customer On Credit Hold,\" a 28.62% account return rate, 7 users with Administrator role (one terminated), and a deduction approval chain so broken a \"reroute\" field exists specifically because the normal chain fails.",
-      sev: "critical",
+      tag: "Hardware manufacturer",
+      title: "The fields next to the status",
+      headline: "Orders said shipped. Another field said the customer was on credit hold",
+      roi: "3M+ rows",
+      stats: [["3M+","CSV rows"],["102K","Sales orders"],["97K","Return lines"],["7,610","Deductions"]],
+      body: "Some orders shipped after finance released a credit hold. Neither field said why. 97K return lines had a type but no cause, and 7,610 customer deductions ran through a field for rerouted approvals.",
+      sev: "high",
     },
   ];
 
