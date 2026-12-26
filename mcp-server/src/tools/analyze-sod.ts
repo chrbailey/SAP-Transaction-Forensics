@@ -130,7 +130,6 @@ const APPROVAL_TCODES = new Set([
   'FBV2',
   'FBV4', // Post parked documents
   'FMKFR01', // Release for payment
-  'FB08', // Reverse document
 ]);
 
 /** TCodes that indicate document parking */
