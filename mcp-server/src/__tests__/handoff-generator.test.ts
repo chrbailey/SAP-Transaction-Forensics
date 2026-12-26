@@ -6,6 +6,10 @@
  * and produces a complete file structure for auditor delivery.
  */
 
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { HandoffPacketGenerator } from '../handoff/generator.js';
 
 import type { ContradictionFinding, GapFinding, ExtractionInfo } from '../handoff/generator.js';
@@ -287,6 +291,56 @@ describe('HandoffPacketGenerator', () => {
     expect(readme).toContain('# Reproduction Instructions');
     expect(readme).toContain('extraction-manifest.json');
     expect(readme).toContain('verify-extractions.sh');
+  });
+
+  test('verify-extractions.sh compares a second extraction with the manifest', () => {
+    const packet = gen.generate({
+      config: makeConfig(),
+      contradictions: [],
+      gaps: [],
+      extractions: [
+        makeExtraction({ replayHash: 'aaa' }),
+        makeExtraction({ extractionPathId: 'sfdc.pipeline.opp', replayHash: 'bbb' }),
+      ],
+    });
+    const files = gen.generateFileStructure(packet);
+    const dir = mkdtempSync(join(tmpdir(), 'handoff-'));
+    const script = join(dir, 'verify-extractions.sh');
+    const mine = join(dir, 'mine.json');
+    const manifest = files.get('reproduction/extraction-manifest.json') ?? '';
+    writeFileSync(join(dir, 'extraction-manifest.json'), manifest);
+    writeFileSync(script, files.get('reproduction/verify-extractions.sh') ?? '');
+    const run = (content?: string): { status: number | null; out: string } => {
+      if (content !== undefined) writeFileSync(mine, content);
+      const r = spawnSync('bash', content === undefined ? [script] : [script, mine]);
+      return { status: r.status, out: `${r.stdout}${r.stderr}` };
+    };
+
+    try {
+      expect(run().status).toBe(2);
+      expect(run(manifest)).toMatchObject({ status: 0 });
+
+      const changed = run(manifest.replace('bbb', 'ccc'));
+      expect(changed.status).toBe(1);
+      expect(changed.out).toContain('DIFFERENT  sfdc.pipeline.opp');
+      expect(changed.out).toContain('1 of 2');
+
+      const twice = JSON.parse(manifest) as { entries: Array<{ replayHash: string }> };
+      twice.entries.unshift({ ...twice.entries[1]!, replayHash: 'changed-in-between' });
+      writeFileSync(join(dir, 'extraction-manifest.json'), JSON.stringify(twice));
+      expect(run(manifest).status).toBe(1);
+      expect(run(JSON.stringify(twice)).status).toBe(0);
+
+      writeFileSync(join(dir, 'extraction-manifest.json'), '{"entries": []}');
+      expect(run(manifest).status).toBe(2);
+      writeFileSync(join(dir, 'extraction-manifest.json'), manifest);
+
+      const missing = run(JSON.stringify({ entries: [] }));
+      expect(missing.status).toBe(1);
+      expect(missing.out).toContain('MISSING    sfdc.pipeline.opp');
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   // 10. reproduction/extraction-manifest.json is valid JSON
